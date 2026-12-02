@@ -217,5 +217,54 @@
       "Login failed : Error or Timeout waiting response",
       "A repetidora não retornou telemetria LPP. Isso normalmente indica telemetria desabilitada (telemetry_mode_*) ou falta de permissão/ACL."
     ]
+  },
+  {
+    "schema_version": 1,
+    "repetidora": "SSZ_Santos F3r_Py2sdn",
+    "companion": "F2:75:0A:5A:A8:E4",
+    "coletado_em": "2026-12-02T18:20:29Z",
+    "coletado_em_epoch": 1796235629,
+    "login": {
+      "login_success": true
+    },
+    "status": {
+      "pubkey_pre": "30f7c45b0169",
+      "bat": 4166,
+      "tx_queue_len": 0,
+      "noise_floor": -115,
+      "last_rssi": -120,
+      "nb_recv": 1695,
+      "nb_sent": 576,
+      "airtime": 403,
+      "uptime": 12486,
+      "sent_flood": 467,
+      "sent_direct": 109,
+      "recv_flood": 1422,
+      "recv_direct": 273,
+      "full_evts": 0,
+      "last_snr": -6.0,
+      "direct_dups": 36,
+      "flood_dups": 944,
+      "rx_airtime": 1106,
+      "recv_errors": 348
+    },
+    "telemetria": {
+      "name": "SSZ_Santos F3r_Py2sdn",
+      "pubkey_pre": "30f7c45b0169548d",
+      "lpp": [
+        {
+          "channel": 1,
+          "type": "voltage",
+          "value": 4.18
+        },
+        {
+          "channel": 1,
+          "type": "temperature",
+          "value": 41.7
+        }
+      ]
+    },
+    "vizinhos": null,
+    "erros": []
   }
 ]
