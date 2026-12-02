@@ -1,11 +1,10 @@
 name: Publicar telemetria no GitHub Pages
 
 on:
+  # Dispara em qualquer push para a main. O filtro de `paths` fazia o deploy
+  # de commits que só alteravam os JSONs não ser executado em alguns casos.
   push:
     branches: [main]
-    paths:
-      - "repetidoras/site/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

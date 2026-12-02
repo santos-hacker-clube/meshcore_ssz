@@ -114,7 +114,8 @@ Arquivos gerados:
 ## 4. GitHub Pages (configuração única)
 
 O workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml)
-publica a pasta `repetidoras/site` sempre que ela muda na branch `main`.
+publica a pasta `repetidoras/site` a cada push na branch `main` (e também pode
+ser executado manualmente).
 
 Ative o Pages em **Settings → Pages → Build and deployment →
 Source: GitHub Actions**. Se o Pages já estiver configurado como
