@@ -2,11 +2,9 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-02T19:16:28Z",
-  "coletado_em_epoch": 1796238988,
-  "login": {
-    "login_success": true
-  },
+  "coletado_em": "2026-12-02T19:26:06Z",
+  "coletado_em_epoch": 1796239566,
+  "login": null,
   "status": null,
   "telemetria": {
     "name": "SSZ_Santos F3r_Py2sdn",
@@ -15,17 +13,18 @@
       {
         "channel": 1,
         "type": "voltage",
-        "value": 4.17
+        "value": 4.16
       },
       {
         "channel": 1,
         "type": "temperature",
-        "value": 44.5
+        "value": 42.0
       }
     ]
   },
   "vizinhos": null,
   "erros": [
-    "Getting data"
+    "Getting data",
+    "Login failed : Error or Timeout waiting response"
   ]
 }
