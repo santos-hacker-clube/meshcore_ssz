@@ -116,11 +116,15 @@ Arquivos gerados:
 O workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml)
 publica a pasta `repetidoras/site` sempre que ela muda na branch `main`.
 
-Na primeira vez, ative o Pages em **Settings → Pages → Build and deployment →
-Source: GitHub Actions**. Também é possível pela API:
+Ative o Pages em **Settings → Pages → Build and deployment →
+Source: GitHub Actions**. Se o Pages já estiver configurado como
+"Deploy from a branch" (é o que gera o workflow automático
+`pages-build-deployment`), a troca para "GitHub Actions" é obrigatória —
+sem ela o job `deploy` do `pages.yml` falha. Também é possível pela API:
 
 ```bash
-gh api --method POST repos/santos-hacker-clube/meshcore_ssz/pages \
+# usar PUT, não POST: o site do Pages já existe (POST retornaria 409)
+gh api --method PUT repos/santos-hacker-clube/meshcore_ssz/pages \
   -f build_type=workflow
 ```
 
