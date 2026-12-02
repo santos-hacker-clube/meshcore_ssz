@@ -395,5 +395,41 @@
     "erros": [
       "Getting data"
     ]
+  },
+  {
+    "schema_version": 1,
+    "repetidora": "SSZ_Santos F3r_Py2sdn",
+    "companion": "F2:75:0A:5A:A8:E4",
+    "coletado_em": "2026-12-02T19:07:14Z",
+    "coletado_em_epoch": 1796238434,
+    "login": null,
+    "status": {
+      "pubkey_pre": "30f7c45b0169",
+      "bat": 4174,
+      "tx_queue_len": 0,
+      "noise_floor": -115,
+      "last_rssi": -121,
+      "nb_recv": 2095,
+      "nb_sent": 696,
+      "airtime": 490,
+      "uptime": 15249,
+      "sent_flood": 577,
+      "sent_direct": 119,
+      "recv_flood": 1793,
+      "recv_direct": 302,
+      "full_evts": 0,
+      "last_snr": -7.0,
+      "direct_dups": 42,
+      "flood_dups": 1203,
+      "rx_airtime": 1399,
+      "recv_errors": 419
+    },
+    "telemetria": null,
+    "vizinhos": null,
+    "erros": [
+      "Getting data",
+      "Login failed : Error or Timeout waiting response",
+      "A repetidora não retornou telemetria LPP. Isso normalmente indica telemetria desabilitada (telemetry_mode_*) ou falta de permissão/ACL."
+    ]
   }
 ]
