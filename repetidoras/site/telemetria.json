@@ -2,48 +2,35 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-02T16:58:25Z",
-  "coletado_em_epoch": 1796230705,
+  "coletado_em": "2026-12-02T17:02:18Z",
+  "coletado_em_epoch": 1796230938,
   "login": null,
   "status": {
     "pubkey_pre": "30f7c45b0169",
     "bat": 4196,
     "tx_queue_len": 0,
-    "noise_floor": -113,
-    "last_rssi": -117,
-    "nb_recv": 742,
-    "nb_sent": 278,
-    "airtime": 211,
-    "uptime": 7561,
-    "sent_flood": 221,
-    "sent_direct": 57,
-    "recv_flood": 591,
-    "recv_direct": 151,
+    "noise_floor": -112,
+    "last_rssi": -119,
+    "nb_recv": 770,
+    "nb_sent": 287,
+    "airtime": 218,
+    "uptime": 7752,
+    "sent_flood": 227,
+    "sent_direct": 60,
+    "recv_flood": 611,
+    "recv_direct": 159,
     "full_evts": 0,
-    "last_snr": -0.75,
-    "direct_dups": 19,
-    "flood_dups": 360,
-    "rx_airtime": 516,
-    "recv_errors": 168
+    "last_snr": -2.75,
+    "direct_dups": 21,
+    "flood_dups": 374,
+    "rx_airtime": 535,
+    "recv_errors": 175
   },
-  "telemetria": {
-    "name": "SSZ_Santos F3r_Py2sdn",
-    "pubkey_pre": "30f7c45b0169548d",
-    "lpp": [
-      {
-        "channel": 1,
-        "type": "voltage",
-        "value": 4.18
-      },
-      {
-        "channel": 1,
-        "type": "temperature",
-        "value": 42.0
-      }
-    ]
-  },
+  "telemetria": null,
   "vizinhos": null,
   "erros": [
-    "Login failed : Error or Timeout waiting response"
+    "Getting data",
+    "Login failed : Error or Timeout waiting response",
+    "A repetidora não retornou telemetria LPP. Isso normalmente indica telemetria desabilitada (telemetry_mode_*) ou falta de permissão/ACL."
   ]
 }
