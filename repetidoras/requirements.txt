@@ -1,0 +1,2 @@
+# Dependência externa do coletor (o script em si usa apenas a stdlib).
+meshcore-cli

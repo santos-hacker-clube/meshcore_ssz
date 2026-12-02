@@ -75,6 +75,24 @@ This project relies on the open-source **MeshCore** ecosystem.
 - **Firmware:** [MeshCore Firmware](https://github.com/meshcore)
 - **CLI & Management Tools:** `meshcore-cli` for node management, channel configuration, and telemetry extraction via USB/BLE.
 
+### 📊 Repeater Telemetry → GitHub Pages
+
+The [`repetidoras/`](repetidoras/) folder contains a script that connects to a
+BLE companion with `meshcore-cli`, logs into a repeater, collects its status and
+Cayenne LPP telemetry, stores the result as JSON, and publishes it to GitHub
+Pages.
+
+```bash
+./repetidoras/coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos" --publicar
+```
+
+- Dashboard: <https://santos-hacker-clube.github.io/meshcore_ssz/>
+- Raw JSON: <https://santos-hacker-clube.github.io/meshcore_ssz/telemetria.json>
+- Setup and options: [`repetidoras/README.md`](repetidoras/README.md)
+
+The collection must run on a machine with Bluetooth (GitHub Actions runners have
+no radio); the push to `main` triggers the Pages deployment workflow.
+
 ---
 
 ## 🤝 Contributing & Community

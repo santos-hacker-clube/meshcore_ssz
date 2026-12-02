@@ -66,3 +66,13 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Python virtualenv / cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Credenciais locais da coleta de telemetria
+repetidoras/.env
+.env
