@@ -719,5 +719,36 @@
     },
     "vizinhos": null,
     "erros": []
+  },
+  {
+    "schema_version": 1,
+    "repetidora": "SSZ_Santos F3r_Py2sdn",
+    "companion": "F2:75:0A:5A:A8:E4",
+    "coletado_em": "2026-12-02T20:16:40Z",
+    "coletado_em_epoch": 1796242600,
+    "login": {
+      "login_success": true
+    },
+    "status": null,
+    "telemetria": {
+      "name": "SSZ_Santos F3r_Py2sdn",
+      "pubkey_pre": "30f7c45b0169548d",
+      "lpp": [
+        {
+          "channel": 1,
+          "type": "voltage",
+          "value": 4.16
+        },
+        {
+          "channel": 1,
+          "type": "temperature",
+          "value": 39.7
+        }
+      ]
+    },
+    "vizinhos": null,
+    "erros": [
+      "Getting data"
+    ]
   }
 ]
