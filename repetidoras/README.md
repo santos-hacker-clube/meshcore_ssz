@@ -127,6 +127,7 @@ gh api --method POST repos/santos-hacker-clube/meshcore_ssz/pages \
 Depois disso, cada `--publicar` atualiza:
 
 - Página: <https://santos-hacker-clube.github.io/meshcore_ssz/>
+- Bateria e histórico: <https://santos-hacker-clube.github.io/meshcore_ssz/historico.html>
 - JSON: <https://santos-hacker-clube.github.io/meshcore_ssz/telemetria.json>
 - Histórico: <https://santos-hacker-clube.github.io/meshcore_ssz/historico.json>
 

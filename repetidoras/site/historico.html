@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>REC.BS · Bateria e Histórico das Repetidoras</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --fundo: #0d1117;
+      --painel: #161b22;
+      --borda: #30363d;
+      --texto: #e6edf3;
+      --suave: #8b949e;
+      --verde: #3fb950;
+      --amarelo: #d29922;
+      --vermelho: #f85149;
+      --azul: #58a6ff;
+      --fundo-metrica: #0f141a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      background: var(--fundo);
+      color: var(--texto);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 1040px; margin: 0 auto; }
+    header { margin-bottom: 1.5rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .35rem; }
+    h2 { font-size: 1.05rem; margin: 0 0 1rem; color: var(--azul); }
+    h3 { margin: 0; font-size: 1.15rem; }
+    h4 { margin: 0; font-size: .92rem; color: var(--texto); }
+    .topo {
+      display: flex; flex-wrap: wrap; gap: 1rem;
+      align-items: flex-start; justify-content: space-between;
+    }
+    .sub { color: var(--suave); font-size: .95rem; margin: 0; max-width: 65ch; }
+    .voltar {
+      border: 1px solid var(--borda); border-radius: 8px;
+      padding: .45rem .8rem; color: var(--texto); text-decoration: none;
+      font-size: .88rem; white-space: nowrap; background: var(--painel);
+    }
+    .voltar:hover { border-color: var(--azul); color: var(--azul); }
+    .barra {
+      display: flex; flex-wrap: wrap; gap: .6rem 1.25rem;
+      align-items: center; margin-top: 1rem; font-size: .9rem; color: var(--suave);
+    }
+    .barra strong { color: var(--texto); font-weight: 600; }
+    .painel {
+      background: var(--painel); border: 1px solid var(--borda);
+      border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;
+    }
+    .repetidor { padding: 1.25rem; }
+    .cabeca-repetidor {
+      display: flex; flex-wrap: wrap; gap: .75rem 1rem;
+      align-items: flex-start; justify-content: space-between;
+      margin-bottom: 1.1rem;
+    }
+    .meta { color: var(--suave); font-size: .85rem; margin-top: .2rem; overflow-wrap: anywhere; }
+    .selo {
+      display: inline-flex; align-items: center; gap: .35rem;
+      border-radius: 999px; padding: .2rem .65rem;
+      font-size: .76rem; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .selo.ok { color: var(--verde); background: rgba(63, 185, 80, .12); border-color: rgba(63, 185, 80, .4); }
+    .selo.aviso { color: var(--amarelo); background: rgba(210, 153, 34, .12); border-color: rgba(210, 153, 34, .4); }
+    .selo.erro { color: var(--vermelho); background: rgba(248, 81, 73, .12); border-color: rgba(248, 81, 73, .4); }
+    .selo.neutro { color: var(--suave); background: rgba(139, 148, 158, .12); border-color: var(--borda); }
+
+    .bateria-principal {
+      display: grid; gap: 1.25rem;
+      grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.3fr);
+      align-items: center;
+      border: 1px solid var(--borda); border-radius: 10px;
+      padding: 1.1rem 1.2rem; background: var(--fundo-metrica);
+      margin-bottom: 1rem;
+    }
+    @media (max-width: 640px) { .bateria-principal { grid-template-columns: 1fr; } }
+    .bateria-voltagem { font-size: 2.8rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+    .bateria-voltagem small { font-size: 1.1rem; font-weight: 500; color: var(--suave); margin-left: .25rem; }
+    .bateria-carga { font-size: 1rem; color: var(--texto); margin-top: .45rem; }
+    .bateria-carga span { color: var(--suave); font-size: .86rem; }
+    .tendencia { font-size: .85rem; margin-top: .35rem; color: var(--suave); }
+    .tendencia.alta { color: var(--verde); }
+    .tendencia.baixa { color: var(--amarelo); }
+    .tendencia.estavel { color: var(--suave); }
+    .barra-bateria {
+      height: 20px; border-radius: 10px; overflow: hidden;
+      background: #090c10; border: 1px solid var(--borda);
+    }
+    .preenchimento {
+      height: 100%; width: 0; border-radius: 9px;
+      transition: width .45s ease, background .3s ease;
+    }
+    .preenchimento.bom { background: linear-gradient(90deg, #238636, var(--verde)); }
+    .preenchimento.medio { background: linear-gradient(90deg, #9e6a03, var(--amarelo)); }
+    .preenchimento.baixo { background: linear-gradient(90deg, #b62324, var(--vermelho)); }
+    .preenchimento.critico { background: var(--vermelho); }
+    .preenchimento.neutro { background: var(--suave); }
+    .escala {
+      display: flex; justify-content: space-between;
+      color: var(--suave); font-size: .72rem; margin-top: .3rem;
+    }
+    .nota-bateria { color: var(--suave); font-size: .78rem; margin-top: .55rem; }
+
+    .grade-metricas {
+      display: grid; gap: .7rem; margin-top: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+    .metrica {
+      border: 1px solid var(--borda); border-radius: 8px;
+      padding: .6rem .75rem; background: var(--fundo-metrica);
+    }
+    .metrica .rotulo {
+      color: var(--suave); font-size: .72rem; text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .metrica .valor { font-size: 1rem; font-weight: 600; margin-top: .1rem; overflow-wrap: anywhere; }
+    .metrica .valor.pequeno { font-size: .88rem; font-weight: 500; }
+
+    .bloco-grafico { margin-top: 1.35rem; }
+    .titulo-grafico {
+      display: flex; flex-wrap: wrap; gap: .35rem 1rem;
+      align-items: baseline; justify-content: space-between; margin-bottom: .55rem;
+    }
+    .titulo-grafico .nota { color: var(--suave); font-size: .78rem; }
+    .grafico svg { display: block; width: 100%; height: auto; }
+    .vazio { color: var(--suave); margin: .4rem 0; }
+
+    .controles {
+      display: flex; flex-wrap: wrap; gap: .5rem .65rem;
+      align-items: center; margin-bottom: 1rem;
+    }
+    .controles .grupo {
+      display: inline-flex; border: 1px solid var(--borda);
+      border-radius: 8px; overflow: hidden;
+    }
+    .controles .grupo button {
+      border: 0; border-right: 1px solid var(--borda);
+      background: var(--fundo-metrica); color: var(--suave);
+      padding: .38rem .7rem; font-size: .82rem; cursor: pointer;
+    }
+    .controles .grupo button:last-child { border-right: 0; }
+    .controles .grupo button:hover { color: var(--texto); }
+    .controles .grupo button.ativo {
+      background: rgba(88, 166, 255, .16); color: var(--azul); font-weight: 600;
+    }
+    .controles label { color: var(--suave); font-size: .82rem; }
+    select {
+      background: var(--fundo-metrica); color: var(--texto);
+      border: 1px solid var(--borda); border-radius: 8px;
+      padding: .38rem .55rem; font-size: .84rem; max-width: 100%;
+    }
+    a { color: var(--azul); }
+    .tabela-rolagem { overflow: auto; max-height: 70vh; border: 1px solid var(--borda); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; padding: .55rem .65rem; border-bottom: 1px solid var(--borda); vertical-align: top; }
+    th {
+      color: var(--suave); font-weight: 600; font-size: .74rem;
+      text-transform: uppercase; letter-spacing: .04em;
+      position: sticky; top: 0; background: var(--painel); z-index: 1;
+    }
+    tbody tr:hover { background: rgba(88, 166, 255, .05); }
+    tbody tr:last-child td { border-bottom: none; }
+    .agora { white-space: nowrap; }
+    .pilula {
+      display: inline-block; border-radius: 999px; padding: .05rem .5rem;
+      font-weight: 600; font-size: .8rem; white-space: nowrap;
+    }
+    .pilula.bom { color: var(--verde); background: rgba(63, 185, 80, .13); }
+    .pilula.medio { color: var(--amarelo); background: rgba(210, 153, 34, .13); }
+    .pilula.baixo, .pilula.critico { color: var(--vermelho); background: rgba(248, 81, 73, .13); }
+    .pilula.neutro { color: var(--suave); background: rgba(139, 148, 158, .13); }
+    .fonte { color: var(--suave); font-size: .68rem; display: block; margin-top: .15rem; }
+    details.erros-detalhe summary {
+      cursor: pointer; color: var(--amarelo); font-size: .8rem;
+    }
+    details.erros-detalhe ul {
+      margin: .35rem 0 0; padding-left: 1.1rem; color: var(--suave);
+      font-size: .78rem; min-width: 220px;
+    }
+    .aviso-linha { border-left: 3px solid var(--amarelo); padding: .1rem 0 .1rem .7rem; color: #e3b341; margin: .35rem 0; }
+    .erro-linha { border-left: 3px solid var(--vermelho); padding: .1rem 0 .1rem .7rem; color: #ff7b72; margin: .35rem 0; }
+    .ok { color: var(--verde); }
+    .aviso { color: var(--amarelo); }
+    .erro { color: var(--vermelho); }
+    details.arquivos { margin-top: 1rem; }
+    details.arquivos summary { cursor: pointer; color: var(--suave); }
+    pre {
+      background: var(--fundo-metrica); border: 1px solid var(--borda); border-radius: 8px;
+      padding: 1rem; overflow: auto; font-size: .8rem; max-height: 420px;
+    }
+    footer { color: var(--suave); font-size: .82rem; text-align: center; margin-top: 2.5rem; }
+    @media (max-width: 700px) {
+      .tabela-rolagem { border: 0; overflow: visible; max-height: none; }
+      table, thead, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tbody tr {
+        border: 1px solid var(--borda); border-radius: 8px;
+        padding: .55rem .7rem; margin-bottom: .6rem;
+        background: var(--fundo-metrica);
+      }
+      tbody tr:hover { background: var(--fundo-metrica); }
+      tbody td {
+        border: 0; padding: .18rem 0;
+        display: flex; gap: .75rem; justify-content: space-between;
+        text-align: right;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        color: var(--suave); font-size: .72rem;
+        text-transform: uppercase; letter-spacing: .04em;
+        flex: 0 0 40%; text-align: left;
+      }
+      tbody td.agora { white-space: normal; }
+      tbody td[colspan] { display: block; text-align: left; }
+      tbody td[colspan]::before { content: none; }
+      details.erros-detalhe { text-align: left; }
+      details.erros-detalhe ul { min-width: 0; }
+    }
+    @media (max-width: 600px) {
+      body { padding: 1.25rem .7rem 3rem; }
+      h1 { font-size: 1.35rem; }
+      .repetidor, .painel { padding: 1rem; }
+      .bateria-voltagem { font-size: 2.3rem; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="topo">
+      <div>
+        <h1>🔋 Bateria e histórico das repetidoras</h1>
+        <p class="sub">
+          Evolução da carga, temperatura e saúde de cada repetidora a partir de
+          <code>historico.json</code> e <code>telemetria.json</code>. A carga em %
+          é uma estimativa para bateria Li-ion 1S baseada na tensão.
+        </p>
+      </div>
+      <a class="voltar" href="index.html">← Painel atual</a>
+    </div>
+    <div class="barra">
+      <span>Coletas: <strong id="total-coletas">—</strong></span>
+      <span>Repetidoras: <strong id="total-repetidoras">—</strong></span>
+      <span>Período: <strong id="periodo">—</strong></span>
+      <span id="situacao">carregando…</span>
+    </div>
+  </header>
+
+  <section class="painel" id="bloco-erros" hidden>
+    <h2>Observações da carga</h2>
+    <div id="erros"></div>
+  </section>
+
+  <div class="controles" aria-label="Filtros">
+    <label for="filtro-repetidora">Repetidora</label>
+    <select id="filtro-repetidora">
+      <option value="todas">Todas</option>
+    </select>
+    <span style="color:var(--suave);font-size:.82rem;margin-left:.35rem">Janela:</span>
+    <div class="grupo" id="janelas">
+      <button type="button" data-janela="6h">6 h</button>
+      <button type="button" data-janela="24h">24 h</button>
+      <button type="button" data-janela="7d">7 dias</button>
+      <button type="button" data-janela="tudo" class="ativo">Tudo</button>
+    </div>
+  </div>
+
+  <div id="repetidoras">
+    <section class="painel"><p class="vazio">Carregando coletas…</p></section>
+  </div>
+
+  <section class="painel">
+    <h2>Histórico de coletas</h2>
+    <div class="tabela-rolagem">
+      <table>
+        <thead>
+          <tr>
+            <th>Coletado em</th>
+            <th>Repetidora</th>
+            <th>Bateria</th>
+            <th>Carga</th>
+            <th>Temperatura</th>
+            <th>Uptime</th>
+            <th>RSSI / SNR</th>
+            <th>Observações</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-historico">
+          <tr><td colspan="8" class="vazio">Carregando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="painel">
+    <h2>Arquivos e dados brutos</h2>
+    <p>
+      <a href="historico.json" target="_blank" rel="noopener">Abrir historico.json</a>
+      · <a href="telemetria.json" target="_blank" rel="noopener">Abrir telemetria.json</a>
+      · <a href="index.html">Voltar ao painel atual</a>
+    </p>
+    <details class="arquivos">
+      <summary>Mostrar últimas coletas em JSON</summary>
+      <pre id="bruto">—</pre>
+    </details>
+  </section>
+
+  <footer>
+    Santos Hacker Clube · REC.BS · dados de historico.json e telemetria.json · atualização automática a cada 60 s
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+// Curva aproximada de descarga de uma bateria Li-ion 1S (4,20 V → 3,30 V).
+const CURVA_BATERIA = [
+  [4.20, 100], [4.10, 90], [4.00, 80], [3.90, 70], [3.80, 55],
+  [3.70, 40], [3.60, 25], [3.50, 12], [3.40, 5], [3.30, 0],
+];
+
+const estado = {
+  coletas: [],
+  repetidoras: [],
+  janela: "tudo",
+  filtroRepetidora: "todas",
+  errosCarga: [],
+  carregado: false,
+};
+
+const numero = (valor) =>
+  typeof valor === "number" && Number.isFinite(valor) ? valor : null;
+
+const fmtNumero = (valor) =>
+  typeof valor === "number" ? new Intl.NumberFormat("pt-BR").format(valor) : "—";
+
+function fmtVolt(valor) {
+  if (valor == null) return "—";
+  return `${valor.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} V`;
+}
+
+function fmtTemp(valor) {
+  if (valor == null) return "—";
+  return `${valor.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })} °C`;
+}
+
+function fmtPct(valor) {
+  if (valor == null) return "—";
+  return `~${Math.round(valor)}%`;
+}
+
+function fmtDataHora(epoch, comSegundos = false) {
+  if (epoch == null) return "—";
+  const data = new Date(epoch * 1000);
+  if (Number.isNaN(data.getTime())) return "—";
+  return data.toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: comSegundos ? "medium" : "short",
+  });
+}
+
+function fmtEixo(epoch, curto) {
+  const data = new Date(epoch * 1000);
+  if (Number.isNaN(data.getTime())) return "—";
+  if (curto) {
+    return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  }
+  return data.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function fmtRelativo(epoch) {
+  if (epoch == null) return "—";
+  const segundos = Math.max(0, Math.floor(Date.now() / 1000) - epoch);
+  if (segundos < 90) return "agora";
+  const minutos = Math.floor(segundos / 60);
+  if (minutos < 60) return `há ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `há ${horas} h`;
+  const dias = Math.floor(horas / 24);
+  return `há ${dias} d`;
+}
+
+function fmtUptime(segundos) {
+  if (segundos == null) return "—";
+  const dias = Math.floor(segundos / 86400);
+  const horas = Math.floor((segundos % 86400) / 3600);
+  const minutos = Math.floor((segundos % 3600) / 60);
+  if (dias > 0) return `${dias}d ${horas}h ${minutos}min`;
+  if (horas > 0) return `${horas}h ${minutos}min`;
+  return `${minutos}min`;
+}
+
+function percentualBateria(tensao) {
+  if (tensao == null) return null;
+  if (tensao >= CURVA_BATERIA[0][0]) return 100;
+  if (tensao <= CURVA_BATERIA[CURVA_BATERIA.length - 1][0]) return 0;
+  for (let i = 0; i < CURVA_BATERIA.length - 1; i += 1) {
+    const [vAlto, pAlto] = CURVA_BATERIA[i];
+    const [vBaixo, pBaixo] = CURVA_BATERIA[i + 1];
+    if (tensao <= vAlto && tensao >= vBaixo) {
+      const fracao = (tensao - vBaixo) / (vAlto - vBaixo);
+      return pBaixo + fracao * (pAlto - pBaixo);
+    }
+  }
+  return null;
+}
+
+function classeBateria(tensao) {
+  if (tensao == null) return "neutro";
+  if (tensao >= 3.90) return "bom";
+  if (tensao >= 3.70) return "medio";
+  if (tensao >= 3.50) return "baixo";
+  return "critico";
+}
+
+function epochDe(item) {
+  const epoch = numero(item?.coletado_em_epoch);
+  if (epoch != null) return epoch;
+  const data = item?.coletado_em ? Date.parse(item.coletado_em) : NaN;
+  return Number.isFinite(data) ? Math.floor(data / 1000) : null;
+}
+
+function leiturasLpp(item) {
+  const lpp = item?.telemetria?.lpp;
+  return Array.isArray(lpp) ? lpp : [];
+}
+
+function acharLeitura(lpp, tipos) {
+  for (const tipo of tipos) {
+    const achado = lpp.find(
+      (leitura) => String(leitura?.type || "").toLowerCase() === tipo,
+    );
+    const valor = numero(achado?.value);
+    if (valor != null) return valor;
+  }
+  return null;
+}
+
+function tensaoLpp(lpp) {
+  const valores = [];
+  for (const leitura of lpp) {
+    const tipo = String(leitura?.type || "").toLowerCase();
+    if (!/(voltag|battery|bateria)/.test(tipo)) continue;
+    const valor = numero(leitura?.value);
+    if (valor != null) valores.push(valor);
+  }
+  // Dá preferência a valores plausíveis de uma bateria 1S.
+  const plausivel = valores.find((valor) => valor >= 2.5 && valor <= 4.6);
+  return plausivel ?? valores[0] ?? null;
+}
+
+function analisar(item) {
+  const epoch = epochDe(item);
+  if (epoch == null) return null;
+
+  const lpp = leiturasLpp(item);
+  const status = item?.status && typeof item.status === "object" ? item.status : null;
+  const batMv = numero(status?.bat);
+  const lppV = tensaoLpp(lpp);
+  const bateriaV = batMv != null && batMv > 0 ? batMv / 1000 : lppV;
+
+  return {
+    epoch,
+    repetidora: item?.repetidora || item?.telemetria?.name || "Sem nome",
+    companion: item?.companion || null,
+    bateriaV,
+    percentual:
+      bateriaV != null && bateriaV >= 2.5 && bateriaV <= 4.6
+        ? percentualBateria(bateriaV)
+        : null,
+    fonte: batMv != null && batMv > 0 ? "status" : lppV != null ? "LPP" : null,
+    temperatura: acharLeitura(lpp, ["temperature", "temperatura"]),
+    uptime: numero(status?.uptime),
+    rssi: numero(status?.last_rssi),
+    snr: numero(status?.last_snr),
+    erros: Array.isArray(item?.erros)
+      ? item.erros.filter((erro) => typeof erro === "string")
+      : [],
+  };
+}
+
+function mesclar(historico, atual) {
+  const mapa = new Map();
+  const adicionar = (item) => {
+    const epoch = epochDe(item);
+    if (epoch == null) return;
+    const repetidora = item?.repetidora || item?.telemetria?.name || "Sem nome";
+    mapa.set(`${repetidora}|${epoch}`, item);
+  };
+  if (Array.isArray(historico)) historico.forEach(adicionar);
+  if (atual && typeof atual === "object") adicionar(atual);
+
+  return [...mapa.values()]
+    .map(analisar)
+    .filter(Boolean)
+    .sort((a, b) => a.epoch - b.epoch);
+}
+
+function agrupar(coletas) {
+  const mapa = new Map();
+  for (const coleta of coletas) {
+    if (!mapa.has(coleta.repetidora)) mapa.set(coleta.repetidora, []);
+    mapa.get(coleta.repetidora).push(coleta);
+  }
+  return [...mapa.entries()]
+    .map(([nome, amostras]) => ({
+      nome,
+      amostras: amostras.sort((a, b) => a.epoch - b.epoch),
+    }))
+    .sort((a, b) => {
+      const ultimaA = a.amostras.at(-1)?.epoch ?? 0;
+      const ultimaB = b.amostras.at(-1)?.epoch ?? 0;
+      return ultimaB - ultimaA || a.nome.localeCompare(b.nome);
+    });
+}
+
+function inicioJanela() {
+  if (estado.janela === "tudo") return -Infinity;
+  const horas = estado.janela === "6h" ? 6 : estado.janela === "24h" ? 24 : 24 * 7;
+  return Math.floor(Date.now() / 1000) - horas * 3600;
+}
+
+function naJanela(coleta) {
+  return estado.janela === "tudo" || coleta.epoch >= inicioJanela();
+}
+
+function metrica(rotulo, valor, pequeno = false) {
+  const div = document.createElement("div");
+  div.className = "metrica";
+  const r = document.createElement("div");
+  r.className = "rotulo";
+  r.textContent = rotulo;
+  const v = document.createElement("div");
+  v.className = pequeno ? "valor pequeno" : "valor";
+  v.textContent = valor;
+  div.append(r, v);
+  return div;
+}
+
+function criarSvg(tag, atributos = {}) {
+  const elemento = document.createElementNS(NS, tag);
+  for (const [chave, valor] of Object.entries(atributos)) {
+    elemento.setAttribute(chave, String(valor));
+  }
+  return elemento;
+}
+
+function textoSvg(x, y, texto, atributos = {}) {
+  const elemento = criarSvg("text", { x, y, ...atributos });
+  elemento.textContent = texto;
+  return elemento;
+}
+
+let contadorGradiente = 0;
+
+function criarGrafico(amostras) {
+  const comBateria = amostras.filter((amostra) => amostra.bateriaV != null);
+  const wrapper = document.createElement("div");
+  wrapper.className = "grafico";
+
+  if (comBateria.length === 0) {
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent = "Sem leituras de bateria nesta janela.";
+    wrapper.append(p);
+    return wrapper;
+  }
+
+  const largura = Math.min(900, Math.max(320, Math.round(window.innerWidth - 80)));
+  const altura = 250;
+  const margem = { topo: 16, direita: 18, base: 34, esquerda: 58 };
+  const areaLargura = largura - margem.esquerda - margem.direita;
+  const areaAltura = altura - margem.topo - margem.base;
+
+  const valores = comBateria.map((amostra) => amostra.bateriaV);
+  const menor = Math.min(...valores);
+  const maior = Math.max(...valores);
+  const variacao = Math.max(maior - menor, 0.2);
+  const vMin = menor - variacao * 0.2;
+  const vMax = maior + variacao * 0.2;
+  const primeiro = comBateria[0].epoch;
+  const ultimo = comBateria.at(-1).epoch;
+
+  const x = (epoch) =>
+    ultimo === primeiro
+      ? margem.esquerda + areaLargura / 2
+      : margem.esquerda + ((epoch - primeiro) / (ultimo - primeiro)) * areaLargura;
+  const y = (tensao) =>
+    margem.topo + (1 - (tensao - vMin) / (vMax - vMin)) * areaAltura;
+
+  const svg = criarSvg("svg", {
+    viewBox: `0 0 ${largura} ${altura}`,
+    role: "img",
+    "aria-label": "Evolução da tensão da bateria ao longo do tempo",
+  });
+
+  // Faixas horizontais e rótulos do eixo Y.
+  const passos = 4;
+  for (let i = 0; i <= passos; i += 1) {
+    const tensao = vMin + ((vMax - vMin) * i) / passos;
+    const linhaY = y(tensao);
+    svg.append(
+      criarSvg("line", {
+        x1: margem.esquerda,
+        x2: largura - margem.direita,
+        y1: linhaY,
+        y2: linhaY,
+        stroke: "#30363d",
+        "stroke-width": 1,
+        "stroke-dasharray": i === 0 ? "" : "3 5",
+      }),
+    );
+    svg.append(
+      textoSvg(margem.esquerda - 8, linhaY + 4, `${tensao.toFixed(2)} V`, {
+        "text-anchor": "end",
+        fill: "#8b949e",
+        "font-size": 11,
+      }),
+    );
+  }
+
+  // Limite de atenção em 3,60 V, quando visível na escala.
+  if (3.6 >= vMin && 3.6 <= vMax) {
+    const linhaY = y(3.6);
+    svg.append(
+      criarSvg("line", {
+        x1: margem.esquerda,
+        x2: largura - margem.direita,
+        y1: linhaY,
+        y2: linhaY,
+        stroke: "#f85149",
+        "stroke-width": 1,
+        "stroke-dasharray": "5 4",
+        opacity: 0.75,
+      }),
+    );
+    svg.append(
+      textoSvg(largura - margem.direita, linhaY - 5, "atenção 3,60 V", {
+        "text-anchor": "end",
+        fill: "#f85149",
+        "font-size": 10,
+      }),
+    );
+  }
+
+  const corLinha = "#58a6ff";
+  const baseY = margem.topo + areaAltura;
+  const idGradiente = `gradiente-bateria-${(contadorGradiente += 1)}`;
+  const defs = criarSvg("defs");
+  const gradiente = criarSvg("linearGradient", {
+    id: idGradiente,
+    x1: 0,
+    y1: 0,
+    x2: 0,
+    y2: 1,
+  });
+  gradiente.append(
+    criarSvg("stop", { offset: "0%", "stop-color": corLinha, "stop-opacity": 0.28 }),
+    criarSvg("stop", { offset: "100%", "stop-color": corLinha, "stop-opacity": 0.02 }),
+  );
+  defs.append(gradiente);
+  svg.append(defs);
+
+  let caminho = "";
+  comBateria.forEach((amostra, indice) => {
+    caminho += `${indice === 0 ? "M" : "L"}${x(amostra.epoch).toFixed(1)},${y(amostra.bateriaV).toFixed(1)} `;
+  });
+
+  if (comBateria.length > 1) {
+    const area = `${caminho} L ${x(ultimo).toFixed(1)},${baseY} L ${x(primeiro).toFixed(1)},${baseY} Z`;
+    svg.append(criarSvg("path", { d: area, fill: `url(#${idGradiente})`, stroke: "none" }));
+    svg.append(
+      criarSvg("path", {
+        d: caminho.trim(),
+        fill: "none",
+        stroke: corLinha,
+        "stroke-width": 2,
+        "stroke-linejoin": "round",
+        "stroke-linecap": "round",
+      }),
+    );
+  }
+
+  // Pontos com dica nativa ao passar o mouse.
+  if (comBateria.length <= 140) {
+    for (const amostra of comBateria) {
+      const ponto = criarSvg("circle", {
+        cx: x(amostra.epoch),
+        cy: y(amostra.bateriaV),
+        r: 3.2,
+        fill: corLinha,
+        stroke: "#0d1117",
+        "stroke-width": 1.4,
+      });
+      const titulo = criarSvg("title");
+      titulo.textContent =
+        `${fmtDataHora(amostra.epoch, true)} · ${fmtVolt(amostra.bateriaV)} · ` +
+        `${fmtPct(amostra.percentual)}${amostra.fonte ? ` (${amostra.fonte})` : ""}`;
+      ponto.append(titulo);
+      svg.append(ponto);
+    }
+  }
+
+  // Rótulos do eixo X.
+  const intervalo = ultimo - primeiro;
+  const curto = intervalo > 2 * 86400;
+  const marcas = intervalo === 0
+    ? [primeiro]
+    : largura < 500
+      ? [primeiro, ultimo]
+      : [primeiro, primeiro + intervalo / 2, ultimo];
+  const vistos = new Set();
+  marcas.forEach((epoch, indice) => {
+    const arredondado = Math.round(epoch / 60);
+    if (vistos.has(arredondado)) return;
+    vistos.add(arredondado);
+    const ancora = indice === 0 ? "start" : indice === marcas.length - 1 ? "end" : "middle";
+    svg.append(
+      textoSvg(x(epoch), altura - 10, fmtEixo(epoch, curto), {
+        "text-anchor": ancora,
+        fill: "#8b949e",
+        "font-size": 10,
+      }),
+    );
+  });
+
+  wrapper.append(svg);
+  return wrapper;
+}
+
+function criarCartao(rep) {
+  const amostrasJanela = rep.amostras.filter(naJanela);
+  const comBateriaJanela = amostrasJanela.filter((amostra) => amostra.bateriaV != null);
+  const todasComBateria = rep.amostras.filter((amostra) => amostra.bateriaV != null);
+  const ultimaBateria = todasComBateria.at(-1) ?? null;
+  const anteriorBateria = todasComBateria.at(-2) ?? null;
+  const ultimaColeta = rep.amostras.at(-1);
+  const ultimaTemperatura = [...amostrasJanela]
+    .reverse()
+    .find((amostra) => amostra.temperatura != null) ?? null;
+  const ultimoUptime = [...rep.amostras]
+    .reverse()
+    .find((amostra) => amostra.uptime != null) ?? null;
+
+  const valores = comBateriaJanela.map((amostra) => amostra.bateriaV);
+  const minimo = valores.length ? Math.min(...valores) : null;
+  const maximo = valores.length ? Math.max(...valores) : null;
+  const media = valores.length
+    ? valores.reduce((soma, valor) => soma + valor, 0) / valores.length
+    : null;
+
+  const seccao = document.createElement("section");
+  seccao.className = "painel repetidor";
+
+  const cabeca = document.createElement("div");
+  cabeca.className = "cabeca-repetidor";
+  const titulo = document.createElement("div");
+  const nome = document.createElement("h3");
+  nome.textContent = rep.nome;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const partesMeta = [];
+  if (ultimaColeta?.companion) partesMeta.push(`Companion ${ultimaColeta.companion}`);
+  partesMeta.push(`${fmtNumero(rep.amostras.length)} coleta${rep.amostras.length === 1 ? "" : "s"}`);
+  partesMeta.push(`última ${fmtRelativo(ultimaColeta?.epoch)}`);
+  meta.textContent = partesMeta.join(" · ");
+  titulo.append(nome, meta);
+
+  const idadeHoras = ultimaColeta
+    ? (Date.now() / 1000 - ultimaColeta.epoch) / 3600
+    : Infinity;
+  const selo = document.createElement("span");
+  if (!ultimaColeta) {
+    selo.className = "selo neutro";
+    selo.textContent = "sem dados";
+  } else if (idadeHoras < 2) {
+    selo.className = "selo ok";
+    selo.textContent = "coleta recente";
+  } else if (idadeHoras < 24) {
+    selo.className = "selo aviso";
+    selo.textContent = "coleta antiga";
+  } else {
+    selo.className = "selo erro";
+    selo.textContent = "sem coleta recente";
+  }
+  cabeca.append(titulo, selo);
+
+  const classe = classeBateria(ultimaBateria?.bateriaV);
+  const principal = document.createElement("div");
+  principal.className = "bateria-principal";
+
+  const blocoNumeros = document.createElement("div");
+  const voltagem = document.createElement("div");
+  voltagem.className = "bateria-voltagem";
+  if (ultimaBateria?.bateriaV != null) {
+    voltagem.textContent = fmtVolt(ultimaBateria.bateriaV).replace(" V", "");
+    const unidade = document.createElement("small");
+    unidade.textContent = "V";
+    voltagem.append(unidade);
+  } else {
+    voltagem.textContent = "—";
+  }
+
+  const carga = document.createElement("div");
+  carga.className = "bateria-carga";
+  carga.textContent = ultimaBateria?.percentual != null
+    ? `${fmtPct(ultimaBateria.percentual)} de carga estimada`
+    : "Carga estimada indisponível";
+  const cargaNota = document.createElement("span");
+  cargaNota.textContent = ultimaBateria?.fonte === "LPP"
+    ? " · leitura LPP"
+    : ultimaBateria?.fonte === "status"
+      ? " · status.bat"
+      : "";
+  carga.append(cargaNota);
+
+  const tendencia = document.createElement("div");
+  if (ultimaBateria && anteriorBateria) {
+    const delta = ultimaBateria.bateriaV - anteriorBateria.bateriaV;
+    if (delta > 0.005) {
+      tendencia.className = "tendencia alta";
+      tendencia.textContent = `↑ +${delta.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} V desde a leitura anterior`;
+    } else if (delta < -0.005) {
+      tendencia.className = "tendencia baixa";
+      tendencia.textContent = `↓ ${delta.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} V desde a leitura anterior`;
+    } else {
+      tendencia.className = "tendencia estavel";
+      tendencia.textContent = "→ estável desde a leitura anterior";
+    }
+  } else {
+    tendencia.className = "tendencia";
+    tendencia.textContent = "Histórico insuficiente para calcular tendência";
+  }
+  blocoNumeros.append(voltagem, carga, tendencia);
+
+  const blocoBarra = document.createElement("div");
+  const barra = document.createElement("div");
+  barra.className = "barra-bateria";
+  const preenchimento = document.createElement("div");
+  preenchimento.className = `preenchimento ${classe}`;
+  preenchimento.style.width = `${Math.max(0, Math.min(100, ultimaBateria?.percentual ?? 0))}%`;
+  barra.append(preenchimento);
+  const escala = document.createElement("div");
+  escala.className = "escala";
+  escala.innerHTML = "<span>0%</span><span>50%</span><span>100%</span>";
+  const nota = document.createElement("div");
+  nota.className = "nota-bateria";
+  nota.textContent = ultimaBateria
+    ? `Última leitura de bateria: ${fmtDataHora(ultimaBateria.epoch)} (${fmtRelativo(ultimaBateria.epoch)}).`
+    : "Nenhuma leitura de bateria encontrada no histórico.";
+  blocoBarra.append(barra, escala, nota);
+
+  principal.append(blocoNumeros, blocoBarra);
+
+  const metricas = document.createElement("div");
+  metricas.className = "grade-metricas";
+  metricas.append(
+    metrica("Tensão mínima", minimo == null ? "—" : fmtVolt(minimo)),
+    metrica("Tensão máxima", maximo == null ? "—" : fmtVolt(maximo)),
+    metrica("Tensão média", media == null ? "—" : fmtVolt(media)),
+    metrica("Amostras com bateria", fmtNumero(comBateriaJanela.length)),
+    metrica("Temperatura", fmtTemp(ultimaTemperatura?.temperatura ?? null)),
+    metrica("Uptime", fmtUptime(ultimoUptime?.uptime ?? null), true),
+    metrica(
+      "Ligada desde",
+      ultimoUptime?.uptime != null
+        ? fmtDataHora(ultimoUptime.epoch - ultimoUptime.uptime)
+        : "—",
+      true,
+    ),
+    metrica("Última coleta", fmtDataHora(ultimaColeta?.epoch), true),
+  );
+
+  const blocoGrafico = document.createElement("div");
+  blocoGrafico.className = "bloco-grafico";
+  const tituloGrafico = document.createElement("div");
+  tituloGrafico.className = "titulo-grafico";
+  const tituloTexto = document.createElement("h4");
+  tituloTexto.textContent = "Tensão da bateria na janela selecionada";
+  const notaGrafico = document.createElement("span");
+  notaGrafico.className = "nota";
+  notaGrafico.textContent = "escala ajustada às leituras da janela";
+  tituloGrafico.append(tituloTexto, notaGrafico);
+  blocoGrafico.append(tituloGrafico, criarGrafico(amostrasJanela));
+
+  seccao.append(cabeca, principal, metricas, blocoGrafico);
+  return seccao;
+}
+
+function criarCelula(texto, classe, rotulo) {
+  const td = document.createElement("td");
+  if (classe) td.className = classe;
+  if (rotulo) td.dataset.label = rotulo;
+  if (texto instanceof Node) td.append(texto);
+  else td.textContent = texto;
+  return td;
+}
+
+function celulaErros(erros) {
+  if (erros.length === 0) {
+    const span = document.createElement("span");
+    span.className = "ok";
+    span.textContent = "sem avisos";
+    return criarCelula(span);
+  }
+  const details = document.createElement("details");
+  details.className = "erros-detalhe";
+  const summary = document.createElement("summary");
+  summary.textContent = `${erros.length} aviso${erros.length === 1 ? "" : "s"}`;
+  const lista = document.createElement("ul");
+  for (const erro of erros) {
+    const item = document.createElement("li");
+    item.textContent = erro;
+    lista.append(item);
+  }
+  details.title = erros.join("\n");
+  details.append(summary, lista);
+  return criarCelula(details, null, "Observações");
+}
+
+function renderTabela() {
+  const corpo = $("tabela-historico");
+  corpo.replaceChildren();
+
+  const filtro = estado.filtroRepetidora;
+  const linhas = estado.coletas
+    .filter(naJanela)
+    .filter((coleta) => filtro === "todas" || coleta.repetidora === filtro)
+    .sort((a, b) => b.epoch - a.epoch);
+
+  if (linhas.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 8;
+    td.className = "vazio";
+    td.textContent = "Nenhuma coleta encontrada para os filtros selecionados.";
+    tr.append(td);
+    corpo.append(tr);
+    return;
+  }
+
+  for (const coleta of linhas) {
+    const tr = document.createElement("tr");
+    const pilula = document.createElement("span");
+    pilula.className = `pilula ${classeBateria(coleta.bateriaV)}`;
+    pilula.textContent = fmtVolt(coleta.bateriaV);
+    if (coleta.fonte) {
+      const fonte = document.createElement("span");
+      fonte.className = "fonte";
+      fonte.textContent = `fonte: ${coleta.fonte}`;
+      pilula.append(fonte);
+    }
+
+    const sinal = coleta.rssi == null && coleta.snr == null
+      ? "—"
+      : `${coleta.rssi == null ? "—" : `${coleta.rssi} dBm`} / ${coleta.snr == null ? "—" : `${coleta.snr.toLocaleString("pt-BR")} dB`}`;
+
+    const celulaBateria = document.createElement("td");
+    celulaBateria.dataset.label = "Bateria";
+    celulaBateria.append(pilula);
+
+    tr.append(
+      criarCelula(fmtDataHora(coleta.epoch, true), "agora", "Coletado em"),
+      criarCelula(coleta.repetidora, null, "Repetidora"),
+      celulaBateria,
+      criarCelula(fmtPct(coleta.percentual), null, "Carga"),
+      criarCelula(fmtTemp(coleta.temperatura), null, "Temperatura"),
+      criarCelula(fmtUptime(coleta.uptime), null, "Uptime"),
+      criarCelula(sinal, null, "RSSI / SNR"),
+      celulaErros(coleta.erros),
+    );
+    corpo.append(tr);
+  }
+}
+
+function renderRepetidoras() {
+  const alvo = $("repetidoras");
+  alvo.replaceChildren();
+
+  if (!estado.carregado) return;
+
+  const filtro = estado.filtroRepetidora;
+  const repetidoras = estado.repetidoras.filter(
+    (rep) => filtro === "todas" || rep.nome === filtro,
+  );
+
+  if (repetidoras.length === 0) {
+    const secao = document.createElement("section");
+    secao.className = "painel";
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent = "Nenhuma repetidora encontrada nos arquivos JSON.";
+    secao.append(p);
+    alvo.append(secao);
+    return;
+  }
+
+  for (const rep of repetidoras) alvo.append(criarCartao(rep));
+}
+
+function atualizarFiltroRepetidoras() {
+  const select = $("filtro-repetidora");
+  const atual = estado.filtroRepetidora;
+  select.replaceChildren();
+
+  const todas = document.createElement("option");
+  todas.value = "todas";
+  todas.textContent = "Todas";
+  select.append(todas);
+
+  for (const rep of estado.repetidoras) {
+    const opcao = document.createElement("option");
+    opcao.value = rep.nome;
+    opcao.textContent = rep.nome;
+    select.append(opcao);
+  }
+
+  if ([...select.options].some((opcao) => opcao.value === atual)) {
+    select.value = atual;
+  } else {
+    estado.filtroRepetidora = "todas";
+    select.value = "todas";
+  }
+}
+
+function atualizarResumo() {
+  $("total-coletas").textContent = fmtNumero(estado.coletas.length);
+  $("total-repetidoras").textContent = fmtNumero(estado.repetidoras.length);
+
+  if (estado.coletas.length === 0) {
+    $("periodo").textContent = "—";
+    return;
+  }
+
+  const primeira = estado.coletas[0].epoch;
+  const ultima = estado.coletas.at(-1).epoch;
+  $("periodo").textContent = `${fmtDataHora(primeira)} → ${fmtDataHora(ultima)}`;
+}
+
+function renderErros(erros) {
+  const bloco = $("bloco-erros");
+  const alvo = $("erros");
+  alvo.replaceChildren();
+
+  if (!erros.length) {
+    bloco.hidden = true;
+    return;
+  }
+
+  for (const erro of erros) {
+    const p = document.createElement("p");
+    p.className = "aviso-linha";
+    p.textContent = erro;
+    alvo.append(p);
+  }
+  bloco.hidden = false;
+}
+
+function render() {
+  renderRepetidoras();
+  renderTabela();
+}
+
+function atualizarSituacao() {
+  const situacao = $("situacao");
+  if (!estado.carregado) {
+    situacao.textContent = "falha ao carregar";
+    situacao.className = "erro";
+    return;
+  }
+  if (estado.coletas.length === 0) {
+    situacao.textContent = "sem dados";
+    situacao.className = "erro";
+    return;
+  }
+  if (estado.errosCarga.length > 0) {
+    situacao.textContent = "dados parciais";
+    situacao.className = "aviso";
+    return;
+  }
+  situacao.textContent = "dados atualizados";
+  situacao.className = "ok";
+}
+
+async function buscarJson(nome) {
+  const resposta = await fetch(`${nome}?ts=${Date.now()}`, { cache: "no-store" });
+  if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+  return resposta.json();
+}
+
+function resumoBruto(historico, atual) {
+  const resumo = {
+    historico: Array.isArray(historico)
+      ? { coletas: historico.length, ultima: historico.at(-1) ?? null }
+      : null,
+    telemetria: atual ?? null,
+  };
+  const bruto = $("bruto");
+  if (bruto) bruto.textContent = JSON.stringify(resumo, null, 2);
+}
+
+async function carregar() {
+  const erros = [];
+  const [resultadoHistorico, resultadoAtual] = await Promise.allSettled([
+    buscarJson("historico.json"),
+    buscarJson("telemetria.json"),
+  ]);
+
+  let historico = null;
+  let atual = null;
+
+  if (resultadoHistorico.status === "fulfilled") {
+    if (Array.isArray(resultadoHistorico.value)) {
+      historico = resultadoHistorico.value;
+    } else {
+      erros.push("historico.json não contém uma lista de coletas.");
+    }
+  } else {
+    erros.push(
+      `historico.json: ${resultadoHistorico.reason?.message || "falha ao carregar"}` +
+        " — exibindo apenas a última coleta.",
+    );
+  }
+
+  if (resultadoAtual.status === "fulfilled") {
+    if (resultadoAtual.value && typeof resultadoAtual.value === "object") {
+      atual = resultadoAtual.value;
+    } else {
+      erros.push("telemetria.json não contém um objeto de coleta.");
+    }
+  } else {
+    erros.push(
+      `telemetria.json: ${resultadoAtual.reason?.message || "falha ao carregar"}.`,
+    );
+  }
+
+  const coletas = mesclar(historico, atual);
+  if (coletas.length === 0) {
+    erros.push("Nenhuma coleta válida encontrada nos arquivos JSON.");
+  }
+
+  estado.coletas = coletas;
+  estado.repetidoras = agrupar(coletas);
+  estado.errosCarga = erros;
+  estado.carregado = coletas.length > 0;
+
+  atualizarFiltroRepetidoras();
+  atualizarResumo();
+  renderErros(erros);
+  atualizarSituacao();
+  resumoBruto(historico, atual);
+
+  if (!estado.carregado) {
+    $("repetidoras").replaceChildren();
+    const secao = document.createElement("section");
+    secao.className = "painel";
+    const p = document.createElement("p");
+    p.className = "erro-linha";
+    p.textContent =
+      "Não foi possível carregar as coletas. Verifique se historico.json e telemetria.json foram publicados.";
+    secao.append(p);
+    $("repetidoras").append(secao);
+
+    const corpo = $("tabela-historico");
+    corpo.replaceChildren();
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 8;
+    td.className = "vazio";
+    td.textContent = "Sem dados para exibir.";
+    tr.append(td);
+    corpo.append(tr);
+    return;
+  }
+
+  render();
+}
+
+function configurarControles() {
+  const grupo = $("janelas");
+  grupo.addEventListener("click", (evento) => {
+    const botao = evento.target.closest("button[data-janela]");
+    if (!botao) return;
+    estado.janela = botao.dataset.janela;
+    for (const item of grupo.querySelectorAll("button")) {
+      item.classList.toggle("ativo", item === botao);
+    }
+    render();
+  });
+
+  $("filtro-repetidora").addEventListener("change", (evento) => {
+    estado.filtroRepetidora = evento.target.value;
+    render();
+  });
+
+  let redimensionamento;
+  window.addEventListener("resize", () => {
+    clearTimeout(redimensionamento);
+    redimensionamento = setTimeout(render, 250);
+  });
+}
+
+configurarControles();
+carregar();
+setInterval(carregar, 60000);
+</script>
+</body>
+</html>

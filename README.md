@@ -87,6 +87,7 @@ Pages.
 ```
 
 - Dashboard: <https://santos-hacker-clube.github.io/meshcore_ssz/>
+- Bateria e histórico: <https://santos-hacker-clube.github.io/meshcore_ssz/historico.html>
 - Raw JSON: <https://santos-hacker-clube.github.io/meshcore_ssz/telemetria.json>
 - Setup and options: [`repetidoras/README.md`](repetidoras/README.md)
 
