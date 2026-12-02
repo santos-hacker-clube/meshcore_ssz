@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>REC.BS · Telemetria das Repetidoras</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --fundo: #0d1117;
+      --painel: #161b22;
+      --borda: #30363d;
+      --texto: #e6edf3;
+      --suave: #8b949e;
+      --verde: #3fb950;
+      --amarelo: #d29922;
+      --vermelho: #f85149;
+      --azul: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      background: var(--fundo);
+      color: var(--texto);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 980px; margin: 0 auto; }
+    header { margin-bottom: 2rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .35rem; }
+    h2 { font-size: 1.05rem; margin: 0 0 1rem; color: var(--azul); }
+    .sub { color: var(--suave); font-size: .95rem; }
+    .barra {
+      display: flex; flex-wrap: wrap; gap: .75rem 1.25rem;
+      align-items: center; margin-top: .9rem; font-size: .9rem; color: var(--suave);
+    }
+    .barra strong { color: var(--texto); font-weight: 600; }
+    .painel {
+      background: var(--painel); border: 1px solid var(--borda);
+      border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem;
+    }
+    .grade {
+      display: grid; gap: .9rem;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+    .metrica {
+      border: 1px solid var(--borda); border-radius: 8px;
+      padding: .75rem .9rem; background: #0f141a;
+    }
+    .metrica .rotulo { color: var(--suave); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .metrica .valor { font-size: 1.15rem; font-weight: 600; margin-top: .15rem; overflow-wrap: anywhere; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--borda); }
+    th { color: var(--suave); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+    tr:last-child td { border-bottom: none; }
+    .aviso { border-left: 3px solid var(--amarelo); padding: .15rem 0 .15rem .8rem; color: #e3b341; }
+    .erro { border-left: 3px solid var(--vermelho); padding: .15rem 0 .15rem .8rem; color: #ff7b72; }
+    .ok { color: var(--verde); }
+    a { color: var(--azul); }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; color: var(--suave); }
+    pre {
+      background: #0f141a; border: 1px solid var(--borda); border-radius: 8px;
+      padding: 1rem; overflow: auto; font-size: .82rem;
+    }
+    footer { color: var(--suave); font-size: .82rem; text-align: center; margin-top: 2.5rem; }
+    .vazio { color: var(--suave); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>📡 REC.BS · Telemetria das Repetidoras</h1>
+    <p class="sub">Dados coletados via MeshCore LoRa, publicados automaticamente no GitHub Pages.</p>
+    <div class="barra">
+      <span>Repetidora: <strong id="repetidora">—</strong></span>
+      <span>Companion: <strong id="companion">—</strong></span>
+      <span>Coletado em: <strong id="coletado">—</strong></span>
+      <span id="situacao">—</span>
+    </div>
+  </header>
+
+  <section class="painel" id="bloco-erros" hidden>
+    <h2>Observações da coleta</h2>
+    <div id="erros"></div>
+  </section>
+
+  <section class="painel">
+    <h2>Status da repetidora</h2>
+    <div class="grade" id="status">
+      <p class="vazio">Carregando…</p>
+    </div>
+  </section>
+
+  <section class="painel">
+    <h2>Telemetria (Cayenne LPP)</h2>
+    <div id="telemetria"><p class="vazio">Carregando…</p></div>
+  </section>
+
+  <section class="painel">
+    <h2>Dados brutos</h2>
+    <p><a href="telemetria.json" target="_blank" rel="noopener">Abrir telemetria.json</a>
+       · <a href="historico.json" target="_blank" rel="noopener">Abrir histórico</a></p>
+    <details>
+      <summary>Mostrar JSON da última coleta</summary>
+      <pre id="bruto">—</pre>
+    </details>
+  </section>
+
+  <footer>
+    Santos Hacker Clube · REC.BS · atualização automática a cada 60 s
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const fmtNumero = (valor) =>
+  typeof valor === "number" ? new Intl.NumberFormat("pt-BR").format(valor) : valor;
+
+function fmtUptime(segundos) {
+  if (typeof segundos !== "number") return "—";
+  const dias = Math.floor(segundos / 86400);
+  const horas = Math.floor((segundos % 86400) / 3600);
+  const minutos = Math.floor((segundos % 3600) / 60);
+  if (dias > 0) return `${dias}d ${horas}h ${minutos}min`;
+  if (horas > 0) return `${horas}h ${minutos}min`;
+  return `${minutos}min`;
+}
+
+function fmtAirtime(segundos) {
+  if (typeof segundos !== "number") return "—";
+  if (segundos < 60) return `${segundos} s`;
+  if (segundos < 3600) return `${(segundos / 60).toFixed(1)} min`;
+  return `${(segundos / 3600).toFixed(1)} h`;
+}
+
+function fmtData(iso, epoch) {
+  const data = iso ? new Date(iso) : epoch ? new Date(epoch * 1000) : null;
+  if (!data || Number.isNaN(data.getTime())) return "—";
+  return data.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
+}
+
+function metrica(rotulo, valor, dica) {
+  const div = document.createElement("div");
+  div.className = "metrica";
+  const r = document.createElement("div");
+  r.className = "rotulo";
+  r.textContent = rotulo;
+  const v = document.createElement("div");
+  v.className = "valor";
+  v.textContent = valor;
+  if (dica) v.title = dica;
+  div.append(r, v);
+  return div;
+}
+
+function valorTelemetria(valor) {
+  if (valor && typeof valor === "object") return JSON.stringify(valor);
+  return fmtNumero(valor);
+}
+
+function renderStatus(status) {
+  const alvo = $("status");
+  alvo.replaceChildren();
+  if (!status) {
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent = "A repetidora não retornou status nesta coleta.";
+    alvo.append(p);
+    return;
+  }
+
+  const bateria = typeof status.bat === "number"
+    ? `${(status.bat / 1000).toFixed(2)} V (${status.bat} mV)`
+    : "—";
+
+  const itens = [
+    ["Bateria", bateria],
+    ["Tempo ligada", fmtUptime(status.uptime)],
+    ["Fila de TX", fmtNumero(status.tx_queue_len)],
+    ["Piso de ruído", status.noise_floor != null ? `${status.noise_floor} dBm` : "—"],
+    ["RSSI", status.last_rssi != null ? `${status.last_rssi} dBm` : "—"],
+    ["SNR", status.last_snr != null ? `${status.last_snr} dB` : "—"],
+    ["Pacotes recebidos", fmtNumero(status.nb_recv)],
+    ["Pacotes enviados", fmtNumero(status.nb_sent)],
+    ["Recebidos diretos", fmtNumero(status.recv_direct)],
+    ["Recebidos flood", fmtNumero(status.recv_flood)],
+    ["Enviados diretos", fmtNumero(status.sent_direct)],
+    ["Enviados flood", fmtNumero(status.sent_flood)],
+    ["Airtime TX", fmtAirtime(status.airtime)],
+    ["Airtime RX", fmtAirtime(status.rx_airtime)],
+    ["Duplicados diretos", fmtNumero(status.direct_dups)],
+    ["Duplicados flood", fmtNumero(status.flood_dups)],
+    ["Eventos de fila cheia", fmtNumero(status.full_evts)],
+    ["Erros de recepção", fmtNumero(status.recv_errors)],
+  ];
+
+  for (const [rotulo, valor] of itens) alvo.append(metrica(rotulo, valor));
+}
+
+function renderTelemetria(telemetria) {
+  const alvo = $("telemetria");
+  alvo.replaceChildren();
+  const leituras = telemetria && Array.isArray(telemetria.lpp) ? telemetria.lpp : [];
+
+  if (leituras.length === 0) {
+    const p = document.createElement("p");
+    p.className = "vazio";
+    p.textContent =
+      "Nenhuma leitura LPP retornada. Verifique se a telemetria está habilitada na repetidora.";
+    alvo.append(p);
+    return;
+  }
+
+  const tabela = document.createElement("table");
+  const cabecalho = document.createElement("thead");
+  cabecalho.innerHTML = "<tr><th>Canal</th><th>Tipo</th><th>Valor</th></tr>";
+  const corpo = document.createElement("tbody");
+
+  for (const leitura of leituras) {
+    const tr = document.createElement("tr");
+    const canal = document.createElement("td");
+    canal.textContent = leitura.channel ?? "—";
+    const tipo = document.createElement("td");
+    tipo.textContent = leitura.type ?? "—";
+    const valor = document.createElement("td");
+    valor.textContent = valorTelemetria(leitura.value);
+    tr.append(canal, tipo, valor);
+    corpo.append(tr);
+  }
+
+  tabela.append(cabecalho, corpo);
+  alvo.append(tabela);
+}
+
+function renderErros(erros) {
+  const bloco = $("bloco-erros");
+  const alvo = $("erros");
+  alvo.replaceChildren();
+  if (!Array.isArray(erros) || erros.length === 0) {
+    bloco.hidden = true;
+    return;
+  }
+  for (const erro of erros) {
+    const p = document.createElement("p");
+    p.className = "erro";
+    p.textContent = String(erro);
+    alvo.append(p);
+  }
+  bloco.hidden = false;
+}
+
+async function carregar() {
+  try {
+    const resposta = await fetch(`telemetria.json?ts=${Date.now()}`, { cache: "no-store" });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+    const dados = await resposta.json();
+
+    $("repetidora").textContent = dados.repetidora ?? "—";
+    $("companion").textContent = dados.companion ?? "—";
+    $("coletado").textContent = fmtData(dados.coletado_em, dados.coletado_em_epoch);
+    $("bruto").textContent = JSON.stringify(dados, null, 2);
+
+    const temStatus = Boolean(dados.status);
+    const temTelemetria = Boolean(dados.telemetria && dados.telemetria.lpp);
+    const situacao = $("situacao");
+    situacao.textContent = temStatus && temTelemetria
+      ? "status + telemetria"
+      : temStatus
+        ? "somente status"
+        : "sem dados";
+    situacao.className = temStatus ? "ok" : "aviso";
+
+    renderStatus(dados.status);
+    renderTelemetria(dados.telemetria);
+    renderErros(dados.erros);
+  } catch (erro) {
+    $("situacao").textContent = "falha ao carregar";
+    $("situacao").className = "erro";
+    $("status").replaceChildren();
+    const p = document.createElement("p");
+    p.className = "erro";
+    p.textContent = erro.message === "HTTP 404"
+      ? "Ainda não há coleta publicada. Rode repetidoras/coletar_telemetria.py --publicar."
+      : `Não foi possível carregar telemetria.json: ${erro.message}`;
+    $("status").append(p);
+  }
+}
+
+carregar();
+setInterval(carregar, 60000);
+</script>
+</body>
+</html>
