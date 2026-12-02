@@ -2,29 +2,31 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-02T18:44:03Z",
-  "coletado_em_epoch": 1796237043,
-  "login": null,
+  "coletado_em": "2026-12-02T18:45:32Z",
+  "coletado_em_epoch": 1796237132,
+  "login": {
+    "login_success": true
+  },
   "status": {
     "pubkey_pre": "30f7c45b0169",
     "bat": 4181,
     "tx_queue_len": 0,
-    "noise_floor": -113,
-    "last_rssi": -120,
-    "nb_recv": 1873,
-    "nb_sent": 630,
-    "airtime": 446,
-    "uptime": 13900,
-    "sent_flood": 518,
-    "sent_direct": 112,
-    "recv_flood": 1594,
-    "recv_direct": 279,
+    "noise_floor": -115,
+    "last_rssi": -119,
+    "nb_recv": 1891,
+    "nb_sent": 636,
+    "airtime": 450,
+    "uptime": 13989,
+    "sent_flood": 521,
+    "sent_direct": 115,
+    "recv_flood": 1604,
+    "recv_direct": 287,
     "full_evts": 0,
-    "last_snr": -7.75,
-    "direct_dups": 36,
-    "flood_dups": 1064,
-    "rx_airtime": 1249,
-    "recv_errors": 380
+    "last_snr": -5.75,
+    "direct_dups": 38,
+    "flood_dups": 1071,
+    "rx_airtime": 1260,
+    "recv_errors": 382
   },
   "telemetria": {
     "name": "SSZ_Santos F3r_Py2sdn",
@@ -38,12 +40,10 @@
       {
         "channel": 1,
         "type": "temperature",
-        "value": 43.2
+        "value": 43.5
       }
     ]
   },
   "vizinhos": null,
-  "erros": [
-    "Login failed : Error or Timeout waiting response"
-  ]
+  "erros": []
 }
