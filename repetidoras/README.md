@@ -106,7 +106,9 @@ Opções úteis:
 | `--debug` | Mostra os comandos e a saída bruta da meshcore-cli |
 | `--publicar` | Commit + push do JSON, disparando o deploy do Pages |
 | `--loop` | Repete a coleta até ESC/q ou Ctrl+C |
-| `--intervalo 300` | Intervalo entre coletas no modo `--loop`, em segundos |
+| `--intervalo 300` | Intervalo entre ciclos no modo `--loop`, em segundos |
+| `--tentativas 3` | Máximo de tentativas por coleta até obter leitura de bateria |
+| `--intervalo-tentativa 180` | Intervalo entre tentativas da mesma coleta, em segundos |
 
 Arquivos gerados:
 
@@ -185,24 +187,39 @@ Depois disso, cada `--publicar` atualiza:
 - `status.bat` está em **mV**.
 - `status.last_snr` está em **dB**.
 - `uptime`, `airtime` e `rx_airtime` estão em **segundos**.
-- Quando a repetidora não devolve telemetria LPP (ou devolve uma lista `lpp`
-  vazia), o script **não grava** `telemetria.json`/`historico.json` e **não
-  publica**, preservando a última coleta válida no site. O motivo aparece no
-  terminal (normalmente `telemetry_mode_*` desabilitado ou ACL).
+- Quando não há nem status nem telemetria LPP, o script **não grava**
+  `telemetria.json`/`historico.json` e **não publica**, preservando a última
+  coleta válida no site. O motivo aparece no terminal (normalmente
+  `telemetry_mode_*` desabilitado ou ACL).
+- Se o status vier sozinho (sem telemetria), a coleta ainda é válida quando ele
+  contém a bateria em `status.bat`; nesse caso o JSON é gravado com
+  `telemetria: null`.
+- A bateria pode vir de `status.bat` (em mV) ou de uma leitura de tensão na
+  telemetria LPP.
 
 ## 6. Execução contínua (sem cron)
 
+Cada coleta tenta obter uma leitura de bateria (`status.bat` ou tensão na
+telemetria). Por padrão são até **3 tentativas** com **3 minutos** entre elas;
+assim que uma leitura de bateria chega, as tentativas param. As mesmas opções
+valem para uma coleta avulsa e para o modo `--loop`.
+
 Para manter a coleta rodando em uma máquina com Bluetooth, use o modo
-`--loop`. Ele coleta, publica e espera o intervalo configurado (padrão: 300
-segundos = 5 minutos), repetindo até você pressionar **ESC** (ou `q`). `Ctrl+C`
-também encerra.
+`--loop`. Depois das tentativas de uma coleta, ele publica, espera o intervalo
+configurado (padrão: 300 segundos = 5 minutos) e repete até você pressionar
+**ESC** (ou `q`). `Ctrl+C` também encerra.
 
 ```bash
-./repetidoras/coletar_telemetria.py --loop --intervalo 300 --publicar
+# padrão: até 3 tentativas a cada 180s, ciclos a cada 300s
+./repetidoras/coletar_telemetria.py --loop --publicar
+
+# exemplo explícito
+./repetidoras/coletar_telemetria.py --loop \
+  --tentativas 3 --intervalo-tentativa 180 --intervalo 300 --publicar
 ```
 
-O terminal mostra o horário da próxima coleta e continua tentando nos ciclos
-seguintes mesmo se uma coleta falhar. Se quiser deixar rodando em segundo
+O terminal mostra o horário da próxima tentativa/coleta e continua tentando nos
+ciclos seguintes mesmo se uma coleta falhar. Se quiser deixar rodando em segundo
 plano, use `tmux`/`screen` (para manter o ESC disponível) ou configure como
 serviço `systemd` (nesse caso encerre com `systemctl stop`, pois não há teclado).
 

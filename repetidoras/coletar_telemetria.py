@@ -6,15 +6,17 @@ O script usa a `meshcore-cli` (instalada no venv do projeto) para:
 1. conectar no companion via Bluetooth;
 2. autenticar na repetidora (quando uma senha é informada);
 3. requisitar o status e a telemetria (Cayenne LPP) da repetidora;
-4. gravar o resultado em `repetidoras/site/telemetria.json` (somente quando a
-   telemetria é obtida com sucesso);
-5. opcionalmente, commitar e enviar o JSON para o GitHub, de onde o
+4. repetir a tentativa (padrão: até 3 vezes, a cada 3 minutos) até obter uma
+   leitura de bateria (status.bat ou tensão na telemetria);
+5. gravar o resultado em `repetidoras/site/telemetria.json`;
+6. opcionalmente, commitar e enviar o JSON para o GitHub, de onde o
    GitHub Pages publica o arquivo.
 
 Exemplos:
     ./coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos"
     ./coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos" -s "senha" --publicar
     ./coletar_telemetria.py --loop --intervalo 300 --publicar
+    ./coletar_telemetria.py --tentativas 3 --intervalo-tentativa 180
 
 No modo `--loop` a coleta se repete até ESC (ou q) ser pressionado. Ctrl+C
 também encerra. As opções podem vir de variáveis de ambiente (veja `.env.example`).
@@ -209,6 +211,46 @@ def classificar_resposta(objeto: object) -> str:
     if "error" in objeto:
         return "erro"
     return "desconhecido"
+
+
+def numero_positivo(valor: object) -> bool:
+    """True quando o valor é um número maior que zero (exclui bool)."""
+    return (
+        isinstance(valor, (int, float))
+        and not isinstance(valor, bool)
+        and valor > 0
+    )
+
+
+def tem_telemetria_lpp(dados: dict) -> bool:
+    """True quando a coleta trouxe leituras Cayenne LPP."""
+    telemetria = dados.get("telemetria")
+    return isinstance(telemetria, dict) and bool(telemetria.get("lpp"))
+
+
+def tem_leitura_bateria(dados: dict) -> bool:
+    """True quando a coleta trouxe bateria no status ou na telemetria.
+
+    A primeira opção é `status.bat` (em mV). Como a repetidora nem sempre
+    responde ao status, a tensão publicada na telemetria LPP também é aceita.
+    """
+    status = dados.get("status")
+    if isinstance(status, dict) and numero_positivo(status.get("bat")):
+        return True
+
+    telemetria = dados.get("telemetria")
+    if not isinstance(telemetria, dict):
+        return False
+
+    for leitura in telemetria.get("lpp") or []:
+        if not isinstance(leitura, dict):
+            continue
+        tipo = str(leitura.get("type", "")).lower()
+        if "voltag" in tipo or "battery" in tipo or "bateria" in tipo:
+            if numero_positivo(leitura.get("value")):
+                return True
+
+    return False
 
 
 def linhas_de_erro(stderr: str) -> list[str]:
@@ -415,16 +457,14 @@ def coletar(args: argparse.Namespace, cli: str) -> dict:
             "(o status ainda pode ser obtido, mas a telemetria pode ser negada)"
         )
 
-    # Sem leituras de telemetria não há nada útil para publicar: aborta antes de
-    # gravar o JSON (e o histórico), preservando a última coleta válida no site.
-    if telemetria is None or not telemetria.get("lpp"):
+    tem_telemetria = telemetria is not None and bool(telemetria.get("lpp"))
+
+    # Sem status nem telemetria LPP não há nada útil para publicar: aborta antes
+    # de gravar o JSON (e o histórico), preservando a última coleta válida.
+    if status is None and not tem_telemetria:
         detalhe = "\n".join(f"- {erro}" for erro in dict.fromkeys(erros))
-        if status is None and telemetria is None:
+        if telemetria is None:
             motivo = "Não foi possível obter status nem telemetria da repetidora"
-        elif telemetria is None:
-            motivo = (
-                "A repetidora respondeu ao status, mas não retornou telemetria"
-            )
         else:
             motivo = "A repetidora respondeu com telemetria sem leituras LPP"
 
@@ -449,6 +489,13 @@ def coletar(args: argparse.Namespace, cli: str) -> dict:
             + "\n\nA telemetria pode estar desabilitada (telemetry_mode_*) ou "
             "sem permissão/ACL."
             + dica
+        )
+
+    # O status pode vir sozinho (sem telemetria). Isso é aceitável porque o
+    # status já pode conter a leitura de bateria (`status.bat`).
+    if not tem_telemetria:
+        erros.append(
+            "A repetidora respondeu ao status, mas não retornou telemetria LPP"
         )
 
     agora = agora_utc()
@@ -618,6 +665,21 @@ def criar_parser() -> argparse.ArgumentParser:
         help="Intervalo entre coletas no modo --loop, em segundos",
     )
     parser.add_argument(
+        "--tentativas",
+        type=int,
+        default=3,
+        help=(
+            "Número máximo de tentativas por coleta até obter uma leitura de "
+            "bateria (status.bat ou tensão na telemetria)"
+        ),
+    )
+    parser.add_argument(
+        "--intervalo-tentativa",
+        type=int,
+        default=180,
+        help="Intervalo entre tentativas da mesma coleta, em segundos",
+    )
+    parser.add_argument(
         "--mensagem-commit",
         default=None,
         help="Mensagem de commit usada com --publicar",
@@ -630,15 +692,76 @@ def criar_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def executar_coleta(args: argparse.Namespace, cli: str) -> bool:
-    """Executa um ciclo completo de coleta/publicação.
+def executar_coleta(
+    args: argparse.Namespace,
+    cli: str,
+    teclado: LeitorTeclado | None = None,
+) -> bool | None:
+    """Executa a coleta, tentando até obter uma leitura de bateria.
 
-    Devolve True em caso de sucesso e False em caso de erro esperado, para que
-    o modo contínuo possa continuar tentando nos ciclos seguintes.
+    Cada tentativa espera `--intervalo-tentativa` segundos antes da seguinte e
+    para assim que `status.bat` ou uma tensão na telemetria for recebida.
+
+    Devolve True em caso de sucesso, False em caso de erro esperado e None se o
+    usuário pediu para encerrar durante a espera entre tentativas.
     """
-    try:
-        dados = coletar(args, cli)
+    total = max(1, args.tentativas)
+    melhor: dict | None = None
+    ultimo_erro: ErroColeta | None = None
 
+    for tentativa in range(1, total + 1):
+        if total > 1:
+            print(f"Tentativa {tentativa}/{total}...", flush=True)
+
+        try:
+            dados = coletar(args, cli)
+        except ErroColeta as exc:
+            ultimo_erro = exc
+            print(f"Erro: {exc}", file=sys.stderr)
+        else:
+            if tem_telemetria_lpp(dados) or tem_leitura_bateria(dados):
+                melhor = dados
+            if tem_leitura_bateria(dados):
+                if total > 1:
+                    print("Leitura de bateria obtida.", flush=True)
+                break
+            if tentativa < total:
+                print(
+                    "A repetidora não retornou leitura de bateria; "
+                    "tentando novamente.",
+                    file=sys.stderr,
+                )
+
+        if tentativa >= total:
+            break
+
+        proximo = datetime.now() + timedelta(seconds=args.intervalo_tentativa)
+        print(
+            f"Próxima tentativa às {proximo:%H:%M:%S} "
+            f"(intervalo de {args.intervalo_tentativa}s).",
+            flush=True,
+        )
+
+        if teclado is not None:
+            if aguardar_intervalo(args.intervalo_tentativa, teclado):
+                print("Encerrando por tecla pressionada.", flush=True)
+                return None
+        else:
+            time.sleep(args.intervalo_tentativa)
+
+    if melhor is None:
+        if ultimo_erro is not None:
+            print(f"Erro: {ultimo_erro}", file=sys.stderr)
+        else:
+            print(
+                "Erro: nenhuma coleta válida foi obtida após "
+                f"{total} tentativa(s).",
+                file=sys.stderr,
+            )
+        return False
+
+    dados = melhor
+    try:
         caminho_saida = Path(args.saida).expanduser()
         escrever_json(caminho_saida, dados)
         print(f"Telemetria gravada em {caminho_saida}", flush=True)
@@ -679,6 +802,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--max-historico deve ser maior que zero")
     if args.timeout < 1 or args.timeout_comando < 1:
         parser.error("os timeouts devem ser maiores que zero")
+    if args.tentativas < 1:
+        parser.error("--tentativas deve ser maior que zero")
+    if args.intervalo_tentativa < 1:
+        parser.error("--intervalo-tentativa deve ser maior que zero")
     if args.loop and args.intervalo < 1:
         parser.error("--intervalo deve ser maior que zero")
 
@@ -693,28 +820,38 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.loop:
         try:
-            return 0 if executar_coleta(args, cli) else 1
+            with LeitorTeclado() as teclado:
+                resultado = executar_coleta(args, cli, teclado)
         except KeyboardInterrupt:
             print("Interrompido pelo usuário.", file=sys.stderr)
             return 130
+        if resultado is None:
+            return 0
+        return 0 if resultado else 1
 
     try:
         with LeitorTeclado() as teclado:
+            resumo = (
+                f"até {args.tentativas} tentativa(s) a cada "
+                f"{args.intervalo_tentativa}s, com intervalo de "
+                f"{args.intervalo}s entre ciclos"
+            )
             if teclado.ativo:
                 print(
-                    f"Modo contínuo: coletando a cada {args.intervalo}s. "
+                    f"Modo contínuo: {resumo}. "
                     "Pressione ESC (ou q) para sair.",
                     flush=True,
                 )
             else:
                 print(
-                    f"Modo contínuo: coletando a cada {args.intervalo}s. "
+                    f"Modo contínuo: {resumo}. "
                     "Teclado indisponível; use Ctrl+C para sair.",
                     flush=True,
                 )
 
             while True:
-                executar_coleta(args, cli)
+                if executar_coleta(args, cli, teclado) is None:
+                    break
 
                 proximo = datetime.now() + timedelta(seconds=args.intervalo)
                 print(
