@@ -1459,5 +1459,54 @@
     "erros": [
       "Login failed : Error or Timeout waiting response"
     ]
+  },
+  {
+    "schema_version": 1,
+    "repetidora": "SSZ_Santos F3r_Py2sdn",
+    "companion": "F2:75:0A:5A:A8:E4",
+    "coletado_em": "2026-12-03T20:32:33Z",
+    "coletado_em_epoch": 1796329953,
+    "login": null,
+    "status": {
+      "pubkey_pre": "30f7c45b0169",
+      "bat": 4152,
+      "tx_queue_len": 0,
+      "noise_floor": -110,
+      "last_rssi": -116,
+      "nb_recv": 18122,
+      "nb_sent": 5202,
+      "airtime": 3426,
+      "uptime": 106811,
+      "sent_flood": 4916,
+      "sent_direct": 286,
+      "recv_flood": 17375,
+      "recv_direct": 746,
+      "full_evts": 0,
+      "last_snr": -0.5,
+      "direct_dups": 118,
+      "flood_dups": 12426,
+      "rx_airtime": 11619,
+      "recv_errors": 3030
+    },
+    "telemetria": {
+      "name": "SSZ_Santos F3r_Py2sdn",
+      "pubkey_pre": "30f7c45b0169548d",
+      "lpp": [
+        {
+          "channel": 1,
+          "type": "voltage",
+          "value": 4.14
+        },
+        {
+          "channel": 1,
+          "type": "temperature",
+          "value": 29.0
+        }
+      ]
+    },
+    "vizinhos": null,
+    "erros": [
+      "Login failed : Error or Timeout waiting response"
+    ]
   }
 ]
