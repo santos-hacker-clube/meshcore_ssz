@@ -2,10 +2,30 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-03T19:40:11Z",
-  "coletado_em_epoch": 1796326811,
+  "coletado_em": "2026-12-03T20:07:27Z",
+  "coletado_em_epoch": 1796328447,
   "login": null,
-  "status": null,
+  "status": {
+    "pubkey_pre": "30f7c45b0169",
+    "bat": 4155,
+    "tx_queue_len": 0,
+    "noise_floor": -114,
+    "last_rssi": -115,
+    "nb_recv": 17664,
+    "nb_sent": 5089,
+    "airtime": 3365,
+    "uptime": 105305,
+    "sent_flood": 4807,
+    "sent_direct": 282,
+    "recv_flood": 16930,
+    "recv_direct": 733,
+    "full_evts": 0,
+    "last_snr": 0.5,
+    "direct_dups": 116,
+    "flood_dups": 12090,
+    "rx_airtime": 11377,
+    "recv_errors": 2982
+  },
   "telemetria": {
     "name": "SSZ_Santos F3r_Py2sdn",
     "pubkey_pre": "30f7c45b0169548d",
@@ -18,13 +38,12 @@
       {
         "channel": 1,
         "type": "temperature",
-        "value": 28.7
+        "value": 28.5
       }
     ]
   },
   "vizinhos": null,
   "erros": [
-    "Getting data",
     "Login failed : Error or Timeout waiting response"
   ]
 }
