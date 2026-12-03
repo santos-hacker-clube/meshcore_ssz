@@ -6,15 +6,18 @@ O script usa a `meshcore-cli` (instalada no venv do projeto) para:
 1. conectar no companion via Bluetooth;
 2. autenticar na repetidora (quando uma senha é informada);
 3. requisitar o status e a telemetria (Cayenne LPP) da repetidora;
-4. gravar o resultado em `repetidoras/site/telemetria.json`;
+4. gravar o resultado em `repetidoras/site/telemetria.json` (somente quando a
+   telemetria é obtida com sucesso);
 5. opcionalmente, commitar e enviar o JSON para o GitHub, de onde o
    GitHub Pages publica o arquivo.
 
 Exemplos:
     ./coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos"
     ./coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos" -s "senha" --publicar
+    ./coletar_telemetria.py --loop --intervalo 300 --publicar
 
-As opções também podem vir de variáveis de ambiente (veja `.env.example`).
+No modo `--loop` a coleta se repete até ESC (ou q) ser pressionado. Ctrl+C
+também encerra. As opções podem vir de variáveis de ambiente (veja `.env.example`).
 """
 
 from __future__ import annotations
@@ -22,12 +25,26 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+try:
+    import msvcrt
+except ImportError:  # POSIX
+    msvcrt = None
+
+try:
+    import termios
+    import tty
+except ImportError:  # Windows
+    termios = None
+    tty = None
 
 DIR_PROJETO = Path(__file__).resolve().parent
 DIR_REPO = DIR_PROJETO.parent
@@ -238,6 +255,78 @@ def atualizar_historico(dados: dict, caminho: Path, maximo: int) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Teclado (modo contínuo)
+# ---------------------------------------------------------------------------
+
+
+class LeitorTeclado:
+    """Lê uma tecla sem bloquear e restaura o terminal ao sair.
+
+    Em POSIX usa `termios`/`select`; no Windows usa `msvcrt`. Quando não há
+    terminal interativo (stdin redirecionado), o leitor fica inativo e o
+    encerramento pode ser feito com Ctrl+C.
+    """
+
+    TECLAS_SAIDA = {"\x1b", "q", "Q"}  # ESC, q, Q
+
+    def __init__(self) -> None:
+        self.ativo = False
+        self._fd: int | None = None
+        self._config_original: list | None = None
+
+    def __enter__(self) -> "LeitorTeclado":
+        if msvcrt is not None:
+            self.ativo = True
+        elif termios is not None and tty is not None and sys.stdin.isatty():
+            try:
+                self._fd = sys.stdin.fileno()
+                self._config_original = termios.tcgetattr(self._fd)
+                tty.setcbreak(self._fd)
+            except (OSError, ValueError):
+                self._config_original = None
+                self._fd = None
+            else:
+                self.ativo = True
+        return self
+
+    def __exit__(self, *_: object) -> bool:
+        if self._config_original is not None and self._fd is not None:
+            termios.tcsetattr(self._fd, termios.TCSADRAIN, self._config_original)
+        self.ativo = False
+        return False
+
+    def ler_tecla(self) -> str | None:
+        if msvcrt is not None:
+            if msvcrt.kbhit():
+                return msvcrt.getwch()
+            return None
+
+        if not self.ativo or self._fd is None:
+            return None
+
+        pronto, _, _ = select.select([self._fd], [], [], 0)
+        if not pronto:
+            return None
+        return os.read(self._fd, 1).decode("utf-8", errors="ignore")
+
+
+def aguardar_intervalo(intervalo: int, teclado: LeitorTeclado) -> bool:
+    """Aguarda o intervalo; devolve True se o usuário pediu para sair."""
+    if not teclado.ativo:
+        time.sleep(intervalo)
+        return False
+
+    fim = time.monotonic() + intervalo
+    while True:
+        restante = fim - time.monotonic()
+        if restante <= 0:
+            return False
+        if teclado.ler_tecla() in LeitorTeclado.TECLAS_SAIDA:
+            return True
+        time.sleep(min(restante, 0.2))
+
+
+# ---------------------------------------------------------------------------
 # Coleta
 # ---------------------------------------------------------------------------
 
@@ -326,28 +415,40 @@ def coletar(args: argparse.Namespace, cli: str) -> dict:
             "(o status ainda pode ser obtido, mas a telemetria pode ser negada)"
         )
 
-    if status is None and telemetria is None:
+    # Sem leituras de telemetria não há nada útil para publicar: aborta antes de
+    # gravar o JSON (e o histórico), preservando a última coleta válida no site.
+    if telemetria is None or not telemetria.get("lpp"):
         detalhe = "\n".join(f"- {erro}" for erro in dict.fromkeys(erros))
-        dica = (
-            "\nConfira se o companion está pareado, se o nome da repetidora está "
-            "correto e se ela está no alcance da rede. Para listar os contatos:\n"
-            f"  {cli} -a {args.dispositivo} contacts"
-        )
-        if any("unknown contact" in erro.lower() for erro in erros):
-            dica = (
-                "\nA repetidora não está na lista de contatos do companion. "
-                "Aguarde um advert ou rode `advert`/`reload_contacts` na meshcore-cli."
+        if status is None and telemetria is None:
+            motivo = "Não foi possível obter status nem telemetria da repetidora"
+        elif telemetria is None:
+            motivo = (
+                "A repetidora respondeu ao status, mas não retornou telemetria"
             )
-        raise ErroColeta(
-            "Não foi possível obter status nem telemetria da repetidora."
-            + (f"\n\nErros:\n{detalhe}" if detalhe else "")
-            + dica
-        )
+        else:
+            motivo = "A repetidora respondeu com telemetria sem leituras LPP"
 
-    if telemetria is None:
-        erros.append(
-            "A repetidora não retornou telemetria LPP. Isso normalmente indica "
-            "telemetria desabilitada (telemetry_mode_*) ou falta de permissão/ACL."
+        dica = ""
+        if status is None:
+            dica = (
+                "\nConfira se o companion está pareado, se o nome da repetidora "
+                "está correto e se ela está no alcance da rede. Para listar os "
+                f"contatos:\n  {cli} -a {args.dispositivo} contacts"
+            )
+            if any("unknown contact" in erro.lower() for erro in erros):
+                dica = (
+                    "\nA repetidora não está na lista de contatos do companion. "
+                    "Aguarde um advert ou rode `advert`/`reload_contacts` na "
+                    "meshcore-cli."
+                )
+
+        raise ErroColeta(
+            motivo
+            + ". Nada foi gravado nem publicado."
+            + (f"\n\nErros:\n{detalhe}" if detalhe else "")
+            + "\n\nA telemetria pode estar desabilitada (telemetry_mode_*) ou "
+            "sem permissão/ACL."
+            + dica
         )
 
     agora = agora_utc()
@@ -504,6 +605,19 @@ def criar_parser() -> argparse.ArgumentParser:
         help="Commita e envia o JSON para o GitHub após a coleta",
     )
     parser.add_argument(
+        "--loop",
+        "--continuo",
+        dest="loop",
+        action="store_true",
+        help="Repete a coleta até ESC/q ou Ctrl+C (padrão: coleta única)",
+    )
+    parser.add_argument(
+        "--intervalo",
+        type=int,
+        default=300,
+        help="Intervalo entre coletas no modo --loop, em segundos",
+    )
+    parser.add_argument(
         "--mensagem-commit",
         default=None,
         help="Mensagem de commit usada com --publicar",
@@ -514,6 +628,42 @@ def criar_parser() -> argparse.ArgumentParser:
         help="Mostra os comandos executados e a saída bruta da meshcore-cli",
     )
     return parser
+
+
+def executar_coleta(args: argparse.Namespace, cli: str) -> bool:
+    """Executa um ciclo completo de coleta/publicação.
+
+    Devolve True em caso de sucesso e False em caso de erro esperado, para que
+    o modo contínuo possa continuar tentando nos ciclos seguintes.
+    """
+    try:
+        dados = coletar(args, cli)
+
+        caminho_saida = Path(args.saida).expanduser()
+        escrever_json(caminho_saida, dados)
+        print(f"Telemetria gravada em {caminho_saida}", flush=True)
+
+        if not args.sem_historico:
+            caminho_historico = Path(args.historico).expanduser()
+            atualizar_historico(dados, caminho_historico, args.max_historico)
+            print(f"Histórico atualizado em {caminho_historico}", flush=True)
+
+        if dados["erros"]:
+            print("Avisos:", file=sys.stderr)
+            for erro in dados["erros"]:
+                print(f"  - {erro}", file=sys.stderr)
+
+        if args.publicar:
+            mensagem = args.mensagem_commit or (
+                f"telemetria: {args.repetidora} em {dados['coletado_em']}"
+            )
+            publicar_no_git(mensagem)
+
+    except ErroColeta as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
+        return False
+
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -529,39 +679,55 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--max-historico deve ser maior que zero")
     if args.timeout < 1 or args.timeout_comando < 1:
         parser.error("os timeouts devem ser maiores que zero")
+    if args.loop and args.intervalo < 1:
+        parser.error("--intervalo deve ser maior que zero")
 
     try:
         cli = achar_meshcore_cli(args.meshcore_cli)
-        if args.debug:
-            print(f"Usando meshcore-cli: {cli}", file=sys.stderr)
-
-        dados = coletar(args, cli)
-
-        caminho_saida = Path(args.saida).expanduser()
-        escrever_json(caminho_saida, dados)
-        print(f"Telemetria gravada em {caminho_saida}")
-
-        if not args.sem_historico:
-            caminho_historico = Path(args.historico).expanduser()
-            atualizar_historico(dados, caminho_historico, args.max_historico)
-            print(f"Histórico atualizado em {caminho_historico}")
-
-        if dados["erros"]:
-            print("Avisos:", file=sys.stderr)
-            for erro in dados["erros"]:
-                print(f"  - {erro}", file=sys.stderr)
-
-        if args.publicar:
-            mensagem = args.mensagem_commit or (
-                f"telemetria: {args.repetidora} em {dados['coletado_em']}"
-            )
-            publicar_no_git(mensagem)
-
     except ErroColeta as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1
+
+    if args.debug:
+        print(f"Usando meshcore-cli: {cli}", file=sys.stderr)
+
+    if not args.loop:
+        try:
+            return 0 if executar_coleta(args, cli) else 1
+        except KeyboardInterrupt:
+            print("Interrompido pelo usuário.", file=sys.stderr)
+            return 130
+
+    try:
+        with LeitorTeclado() as teclado:
+            if teclado.ativo:
+                print(
+                    f"Modo contínuo: coletando a cada {args.intervalo}s. "
+                    "Pressione ESC (ou q) para sair.",
+                    flush=True,
+                )
+            else:
+                print(
+                    f"Modo contínuo: coletando a cada {args.intervalo}s. "
+                    "Teclado indisponível; use Ctrl+C para sair.",
+                    flush=True,
+                )
+
+            while True:
+                executar_coleta(args, cli)
+
+                proximo = datetime.now() + timedelta(seconds=args.intervalo)
+                print(
+                    f"Próxima coleta às {proximo:%H:%M:%S} "
+                    f"(intervalo de {args.intervalo}s).",
+                    flush=True,
+                )
+
+                if aguardar_intervalo(args.intervalo, teclado):
+                    print("Encerrando por tecla pressionada.", flush=True)
+                    break
     except KeyboardInterrupt:
-        print("Interrompido pelo usuário.", file=sys.stderr)
+        print("\nInterrompido pelo usuário.", file=sys.stderr)
         return 130
 
     return 0

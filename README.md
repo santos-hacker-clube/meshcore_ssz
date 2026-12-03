@@ -84,6 +84,9 @@ Pages.
 
 ```bash
 ./repetidoras/coletar_telemetria.py -d "AA:BB:CC:DD:EE:FF" -r "RPT-Santos" --publicar
+
+# modo contínuo: coleta a cada 5 minutos até pressionar ESC/q
+./repetidoras/coletar_telemetria.py --loop --intervalo 300 --publicar
 ```
 
 - Dashboard: <https://santos-hacker-clube.github.io/meshcore_ssz/>

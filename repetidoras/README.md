@@ -105,6 +105,8 @@ Opções úteis:
 | `--timeout-comando 45` | Timeout de cada requisição à repetidora |
 | `--debug` | Mostra os comandos e a saída bruta da meshcore-cli |
 | `--publicar` | Commit + push do JSON, disparando o deploy do Pages |
+| `--loop` | Repete a coleta até ESC/q ou Ctrl+C |
+| `--intervalo 300` | Intervalo entre coletas no modo `--loop`, em segundos |
 
 Arquivos gerados:
 
@@ -183,16 +185,26 @@ Depois disso, cada `--publicar` atualiza:
 - `status.bat` está em **mV**.
 - `status.last_snr` está em **dB**.
 - `uptime`, `airtime` e `rx_airtime` estão em **segundos**.
-- Quando a repetidora não devolve telemetria LPP, `telemetria` fica `null` e o
-  motivo aparece em `erros` (normalmente `telemetry_mode_*` desabilitado ou ACL).
+- Quando a repetidora não devolve telemetria LPP (ou devolve uma lista `lpp`
+  vazia), o script **não grava** `telemetria.json`/`historico.json` e **não
+  publica**, preservando a última coleta válida no site. O motivo aparece no
+  terminal (normalmente `telemetry_mode_*` desabilitado ou ACL).
 
-## 6. Agendamento (opcional)
+## 6. Execução contínua (sem cron)
 
-Para coletar de tempos em tempos em uma máquina com Bluetooth:
+Para manter a coleta rodando em uma máquina com Bluetooth, use o modo
+`--loop`. Ele coleta, publica e espera o intervalo configurado (padrão: 300
+segundos = 5 minutos), repetindo até você pressionar **ESC** (ou `q`). `Ctrl+C`
+também encerra.
 
-```cron
-*/15 * * * * cd /caminho/meshcore_ssz && ./repetidoras/coletar_telemetria.py --publicar >> /tmp/telemetria-meshcore.log 2>&1
+```bash
+./repetidoras/coletar_telemetria.py --loop --intervalo 300 --publicar
 ```
+
+O terminal mostra o horário da próxima coleta e continua tentando nos ciclos
+seguintes mesmo se uma coleta falhar. Se quiser deixar rodando em segundo
+plano, use `tmux`/`screen` (para manter o ESC disponível) ou configure como
+serviço `systemd` (nesse caso encerre com `systemctl stop`, pois não há teclado).
 
 ## 7. Problemas comuns
 
@@ -201,6 +213,6 @@ Para coletar de tempos em tempos em uma máquina com Bluetooth:
 | `meshcore-cli não encontrada` | venv fora dos caminhos detectados; use `--meshcore-cli` ou `MESHCORE_CLI` |
 | `unknown contact` | repetidora não está na lista de contatos do companion |
 | Login falhou, mas status veio | senha errada; telemetria pode ser negada |
-| `telemetria` é `null` | `telemetry_mode_base/env` desabilitado na repetidora ou ACL sem permissão |
+| Telemetria não retornada / `lpp` vazio | `telemetry_mode_base/env` desabilitado na repetidora ou ACL sem permissão; nada é gravado/publicado |
 | Timeout | repetidora longe, muitos hops ou rádio ocupado; aumente `--timeout-comando` |
 | Deploy do Pages falha | Pages não está configurado com **Source: GitHub Actions** |
