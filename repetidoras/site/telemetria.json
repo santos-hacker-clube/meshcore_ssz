@@ -2,8 +2,8 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-03T06:17:43Z",
-  "coletado_em_epoch": 1796278663,
+  "coletado_em": "2026-12-03T07:51:06Z",
+  "coletado_em_epoch": 1796284266,
   "login": {
     "login_success": true
   },
@@ -20,7 +20,7 @@
       {
         "channel": 1,
         "type": "temperature",
-        "value": 26.2
+        "value": 25.2
       }
     ]
   },
