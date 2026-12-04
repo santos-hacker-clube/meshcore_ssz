@@ -119,6 +119,9 @@ The project has the infrastructure support from LAB Procomum, the communitty sup
         <img src="https://globalinnovationgathering.org/wp-content/uploads/2022/03/GIG-Logo-pink-transparent.png" alt="GIG — Global Innovation Gathering" height="56">
       </a>
     </td>
+    <td align="center" valign="middle">
+      <a href="https://lab.procomum.org/">LAB Procomum</a>
+    </td>
   </tr>
 </table>
 
