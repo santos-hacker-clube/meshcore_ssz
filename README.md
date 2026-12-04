@@ -105,6 +105,23 @@ no radio); the push to `main` triggers the Pages deployment workflow.
 
 The project has the infrastructure support from LAB Procomum, the communitty support from Santos Hacker Clube, academic support of Thiago Ferauche and documentation support of Victor Marinho.
 
+### 🏛 Support & Partners
+
+<table>
+  <tr>
+    <td align="center" valign="middle">
+      <a href="https://www.seeedstudio.com/">
+        <img src="https://media-cdn.seeedstudio.com/media/logo/stores/4/logo_2018_horizontal.png" alt="Seeed Studio" height="42">
+      </a>
+    </td>
+    <td align="center" valign="middle">
+      <a href="https://globalinnovationgathering.org/">
+        <img src="https://globalinnovationgathering.org/wp-content/uploads/2022/03/GIG-Logo-pink-transparent.png" alt="GIG — Global Innovation Gathering" height="56">
+      </a>
+    </td>
+  </tr>
+</table>
+
 Contributions are welcome! Whether you want to host a repeater, test signal coverage in your neighborhood, or contribute to software tooling:
 
 1. Check open **Issues** for current tasks and site survey needs.
