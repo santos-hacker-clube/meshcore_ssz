@@ -120,7 +120,9 @@ The project has the infrastructure support from LAB Procomum, the communitty sup
       </a>
     </td>
     <td align="center" valign="middle">
-      <a href="https://lab.procomum.org/">LAB Procomum</a>
+      <a href="https://lab.procomum.org/">
+        <img src="https://lab.procomum.org/wp-content/uploads/2023/05/lab-procomum-red-1.png" alt="LAB Procomum" height="42">
+      </a>
     </td>
   </tr>
 </table>
