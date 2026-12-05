@@ -2,32 +2,10 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-05T09:27:13Z",
-  "coletado_em_epoch": 1796462833,
-  "login": {
-    "login_success": true
-  },
-  "status": {
-    "pubkey_pre": "30f7c45b0169",
-    "bat": 4119,
-    "tx_queue_len": 0,
-    "noise_floor": -114,
-    "last_rssi": -116,
-    "nb_recv": 42374,
-    "nb_sent": 11915,
-    "airtime": 7681,
-    "uptime": 239693,
-    "sent_flood": 11539,
-    "sent_direct": 376,
-    "recv_flood": 41292,
-    "recv_direct": 1079,
-    "full_evts": 0,
-    "last_snr": -0.5,
-    "direct_dups": 163,
-    "flood_dups": 29695,
-    "rx_airtime": 26776,
-    "recv_errors": 6562
-  },
+  "coletado_em": "2026-12-05T11:41:20Z",
+  "coletado_em_epoch": 1796470880,
+  "login": null,
+  "status": null,
   "telemetria": {
     "name": "SSZ_Santos F3r_Py2sdn",
     "pubkey_pre": "30f7c45b0169548d",
@@ -35,15 +13,18 @@
       {
         "channel": 1,
         "type": "voltage",
-        "value": 4.1
+        "value": 4.13
       },
       {
         "channel": 1,
         "type": "temperature",
-        "value": 27.0
+        "value": 32.2
       }
     ]
   },
   "vizinhos": null,
-  "erros": []
+  "erros": [
+    "Getting data",
+    "Login failed : Error or Timeout waiting response"
+  ]
 }
