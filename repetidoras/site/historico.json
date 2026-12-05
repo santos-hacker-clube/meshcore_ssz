@@ -2286,5 +2286,41 @@
     },
     "vizinhos": null,
     "erros": []
+  },
+  {
+    "schema_version": 1,
+    "repetidora": "SSZ_Santos F3r_Py2sdn",
+    "companion": "F2:75:0A:5A:A8:E4",
+    "coletado_em": "2026-12-05T00:09:55Z",
+    "coletado_em_epoch": 1796429395,
+    "login": null,
+    "status": {
+      "pubkey_pre": "30f7c45b0169",
+      "bat": 4130,
+      "tx_queue_len": 0,
+      "noise_floor": -114,
+      "last_rssi": -118,
+      "nb_recv": 36894,
+      "nb_sent": 10354,
+      "airtime": 6745,
+      "uptime": 206213,
+      "sent_flood": 9989,
+      "sent_direct": 365,
+      "recv_flood": 35853,
+      "recv_direct": 1038,
+      "full_evts": 0,
+      "last_snr": -2.0,
+      "direct_dups": 156,
+      "flood_dups": 25812,
+      "rx_airtime": 23549,
+      "recv_errors": 5771
+    },
+    "telemetria": null,
+    "vizinhos": null,
+    "erros": [
+      "Getting data",
+      "Login failed : Error or Timeout waiting response",
+      "A repetidora respondeu ao status, mas não retornou telemetria LPP"
+    ]
   }
 ]
