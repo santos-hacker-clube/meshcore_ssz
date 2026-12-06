@@ -2,36 +2,48 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-06T17:54:22Z",
-  "coletado_em_epoch": 1796579662,
+  "coletado_em": "2026-12-06T18:54:40Z",
+  "coletado_em_epoch": 1796583280,
   "login": {
     "login_success": true
   },
   "status": {
     "pubkey_pre": "30f7c45b0169",
-    "bat": 4152,
+    "bat": 4150,
     "tx_queue_len": 0,
-    "noise_floor": -109,
-    "last_rssi": -112,
-    "nb_recv": 61905,
-    "nb_sent": 17166,
-    "airtime": 11088,
-    "uptime": 356483,
-    "sent_flood": 16699,
-    "sent_direct": 467,
-    "recv_flood": 60564,
-    "recv_direct": 1337,
+    "noise_floor": -115,
+    "last_rssi": -111,
+    "nb_recv": 62595,
+    "nb_sent": 17336,
+    "airtime": 11194,
+    "uptime": 360143,
+    "sent_flood": 16866,
+    "sent_direct": 470,
+    "recv_flood": 61245,
+    "recv_direct": 1346,
     "full_evts": 0,
-    "last_snr": 4.0,
-    "direct_dups": 214,
-    "flood_dups": 43763,
-    "rx_airtime": 39326,
-    "recv_errors": 9360
+    "last_snr": 1.75,
+    "direct_dups": 216,
+    "flood_dups": 44276,
+    "rx_airtime": 39748,
+    "recv_errors": 9432
   },
-  "telemetria": null,
+  "telemetria": {
+    "name": "SSZ_Santos F3r_Py2sdn",
+    "pubkey_pre": "30f7c45b0169548d",
+    "lpp": [
+      {
+        "channel": 1,
+        "type": "voltage",
+        "value": 4.15
+      },
+      {
+        "channel": 1,
+        "type": "temperature",
+        "value": 29.7
+      }
+    ]
+  },
   "vizinhos": null,
-  "erros": [
-    "Getting data",
-    "A repetidora respondeu ao status, mas não retornou telemetria LPP"
-  ]
+  "erros": []
 }
