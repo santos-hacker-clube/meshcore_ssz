@@ -2,36 +2,30 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-07T12:32:48Z",
-  "coletado_em_epoch": 1796646768,
+  "coletado_em": "2026-12-07T13:33:53Z",
+  "coletado_em_epoch": 1796650433,
   "login": {
     "login_success": true
   },
-  "status": {
-    "pubkey_pre": "30f7c45b0169",
-    "bat": 4141,
-    "tx_queue_len": 0,
-    "noise_floor": -108,
-    "last_rssi": -112,
-    "nb_recv": 71767,
-    "nb_sent": 19871,
-    "airtime": 12824,
-    "uptime": 423588,
-    "sent_flood": 19369,
-    "sent_direct": 502,
-    "recv_flood": 70270,
-    "recv_direct": 1492,
-    "full_evts": 0,
-    "last_snr": 1.25,
-    "direct_dups": 236,
-    "flood_dups": 50787,
-    "rx_airtime": 45543,
-    "recv_errors": 10906
+  "status": null,
+  "telemetria": {
+    "name": "SSZ_Santos F3r_Py2sdn",
+    "pubkey_pre": "30f7c45b0169548d",
+    "lpp": [
+      {
+        "channel": 1,
+        "type": "voltage",
+        "value": 4.14
+      },
+      {
+        "channel": 1,
+        "type": "temperature",
+        "value": 38.5
+      }
+    ]
   },
-  "telemetria": null,
   "vizinhos": null,
   "erros": [
-    "Getting data",
-    "A repetidora respondeu ao status, mas não retornou telemetria LPP"
+    "Getting data"
   ]
 }
