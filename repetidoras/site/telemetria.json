@@ -2,29 +2,35 @@
   "schema_version": 1,
   "repetidora": "SSZ_Santos F3r_Py2sdn",
   "companion": "F2:75:0A:5A:A8:E4",
-  "coletado_em": "2026-12-10T16:18:06Z",
-  "coletado_em_epoch": 1796919486,
+  "coletado_em": "2026-12-10T18:47:10Z",
+  "coletado_em_epoch": 1796928430,
   "login": null,
-  "status": null,
-  "telemetria": {
-    "name": "SSZ_Santos F3r_Py2sdn",
-    "pubkey_pre": "30f7c45b0169548d",
-    "lpp": [
-      {
-        "channel": 1,
-        "type": "voltage",
-        "value": 4.12
-      },
-      {
-        "channel": 1,
-        "type": "temperature",
-        "value": 43.5
-      }
-    ]
+  "status": {
+    "pubkey_pre": "30f7c45b0169",
+    "bat": 4141,
+    "tx_queue_len": 0,
+    "noise_floor": -114,
+    "last_rssi": -124,
+    "nb_recv": 109484,
+    "nb_sent": 33363,
+    "airtime": 21689,
+    "uptime": 705258,
+    "sent_flood": 32597,
+    "sent_direct": 766,
+    "recv_flood": 107135,
+    "recv_direct": 2341,
+    "full_evts": 0,
+    "last_snr": -8.25,
+    "direct_dups": 290,
+    "flood_dups": 8834,
+    "rx_airtime": 69745,
+    "recv_errors": 18980
   },
+  "telemetria": null,
   "vizinhos": null,
   "erros": [
     "Getting data",
-    "Login failed : Error or Timeout waiting response"
+    "Login failed : Error or Timeout waiting response",
+    "A repetidora respondeu ao status, mas não retornou telemetria LPP"
   ]
 }
